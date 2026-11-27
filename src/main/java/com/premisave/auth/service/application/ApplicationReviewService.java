@@ -151,6 +151,13 @@ public class ApplicationReviewService {
         Sort ordering = switch (sort == null ? "" : sort.toLowerCase()) {
             case "newest" -> Sort.by(Sort.Direction.DESC, "submittedAt");
             case "updated" -> Sort.by(Sort.Direction.DESC, "updatedAt");
+            case "stale" -> Sort.by(Sort.Direction.ASC, "updatedAt"); // untouched the longest
+            case "name" -> Sort.by(Sort.Direction.ASC, "applicantName");
+            case "name_desc" -> Sort.by(Sort.Direction.DESC, "applicantName");
+            case "properties" -> Sort.by(Sort.Direction.DESC, "numberOfProperties");
+            case "properties_asc" -> Sort.by(Sort.Direction.ASC, "numberOfProperties");
+            case "resubmitted" -> Sort.by(Sort.Direction.DESC, "submissionCount");
+            case "decided" -> Sort.by(Sort.Direction.DESC, "decidedAt");
             default -> Sort.by(Sort.Direction.ASC, "submittedAt"); // oldest first: longest waiting on top
         };
 
