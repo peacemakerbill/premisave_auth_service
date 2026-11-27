@@ -674,7 +674,7 @@ Administrators can change this service's addresses and limits, and switch its fe
 How a change reaches the running service:
 
 - **Feature switches** apply at once. The request filter reads them on every request and answers `503` with `code: FEATURE_DISABLED` and a message the app shows.
-- **Settings marked live** apply at once where the service binds them with `@ConfigurationProperties` and Spring Cloud is on the classpath (the services other than auth). Anything else applies after the service restarts. The app marks those rows "Restart needed" until then.
+- **Settings marked live** apply at once. After every change the service binds its `@ConfigurationProperties` classes again and hands the value to every `@Value` field and setter of its own beans (`RuntimeSettingsService.reinjectValues`), and the CORS rule is built for each request. Only a value a bean uses to build something when the service starts (a client, a filter) or takes through its constructor needs a restart: the addresses of other services in Feign clients, the payments API addresses read into records, the login rate limit and a few switches. The app marks those rows "Restart needed" until the service has restarted. With several copies of a service running, each copy applies a change only when the call reaches it, so restart the others or send the change to each.
 - Saved values are read from the database **before any bean is built** (`RuntimeSettingsBootListener`), so after a restart every `@Value` and configuration class sees them. If the database cannot be read at start up the service starts with its `.env` values.
 
 Passwords, secrets, API keys and database addresses are deliberately **not** settings. They stay in `.env` or the deployment's secret store.
@@ -683,24 +683,24 @@ Passwords, secrets, API keys and database addresses are deliberately **not** set
 
 | Setting | Key | `.env` variable | Applies |
 | --- | --- | --- | --- |
-| Web app address | `frontend.url` | `FRONTEND_URL` | after restart |
+| Web app address | `frontend.url` | `FRONTEND_URL` | at once |
 | This service address | `backend.url` | `BACKEND_URL` | after restart |
-| Allowed sign in redirects | `oauth.allowed-redirect-uris` | `OAUTH_ALLOWED_REDIRECT_URIS` | after restart |
-| Support email | `email.support` | `SUPPORT_EMAIL` | after restart |
+| Allowed sign in redirects | `oauth.allowed-redirect-uris` | `OAUTH_ALLOWED_REDIRECT_URIS` | at once |
+| Support email | `email.support` | `SUPPORT_EMAIL` | at once |
 | Requests per minute | `rate-limit.requests-per-minute` | `RATE_LIMIT_REQUESTS_PER_MINUTE` | after restart |
-| Devices per person | `app.security.max-devices-per-user` | `SECURITY_MAX_DEVICES_PER_USER` | after restart |
-| Session length (days) | `app.security.session-ttl-days` | `SECURITY_SESSION_TTL_DAYS` | after restart |
-| Failed sign ins before a lockout | `app.security.login-max-failures` | `SECURITY_LOGIN_MAX_FAILURES` | after restart |
-| Lockout length (minutes) | `app.security.login-lockout-minutes` | `SECURITY_LOGIN_LOCKOUT_MINUTES` | after restart |
-| Keep the audit trail (days) | `app.security.audit-retention-days` | `SECURITY_AUDIT_RETENTION_DAYS` | after restart |
-| Email on every sign in | `app.security.login-email-notifications` | `SECURITY_LOGIN_EMAIL_NOTIFICATIONS` | after restart |
-| New device alerts | `app.security.new-device-alerts` | `SECURITY_NEW_DEVICE_ALERTS` | after restart |
-| Suspicious sign in alerts | `app.security.suspicious-login-alerts` | `SECURITY_SUSPICIOUS_LOGIN_ALERTS` | after restart |
-| Trusted devices | `app.security.device-trust-enabled` | `SECURITY_DEVICE_TRUST_ENABLED` | after restart |
-| Sign out other sessions | `app.security.session-revocation-enabled` | `SECURITY_SESSION_REVOCATION_ENABLED` | after restart |
-| Hide existing accounts | `app.security.hide-existing-accounts` | `SECURITY_HIDE_EXISTING_ACCOUNTS` | after restart |
-| Look up where a sign in came from | `app.security.ip-geolocation-enabled` | `SECURITY_IP_GEOLOCATION_ENABLED` | after restart |
-| Location lookup address | `app.security.ip-geolocation-url` | `SECURITY_IP_GEOLOCATION_URL` | after restart |
+| Devices per person | `app.security.max-devices-per-user` | `SECURITY_MAX_DEVICES_PER_USER` | at once |
+| Session length (days) | `app.security.session-ttl-days` | `SECURITY_SESSION_TTL_DAYS` | at once |
+| Failed sign ins before a lockout | `app.security.login-max-failures` | `SECURITY_LOGIN_MAX_FAILURES` | at once |
+| Lockout length (minutes) | `app.security.login-lockout-minutes` | `SECURITY_LOGIN_LOCKOUT_MINUTES` | at once |
+| Keep the audit trail (days) | `app.security.audit-retention-days` | `SECURITY_AUDIT_RETENTION_DAYS` | at once |
+| Email on every sign in | `app.security.login-email-notifications` | `SECURITY_LOGIN_EMAIL_NOTIFICATIONS` | at once |
+| New device alerts | `app.security.new-device-alerts` | `SECURITY_NEW_DEVICE_ALERTS` | at once |
+| Suspicious sign in alerts | `app.security.suspicious-login-alerts` | `SECURITY_SUSPICIOUS_LOGIN_ALERTS` | at once |
+| Trusted devices | `app.security.device-trust-enabled` | `SECURITY_DEVICE_TRUST_ENABLED` | at once |
+| Sign out other sessions | `app.security.session-revocation-enabled` | `SECURITY_SESSION_REVOCATION_ENABLED` | at once |
+| Hide existing accounts | `app.security.hide-existing-accounts` | `SECURITY_HIDE_EXISTING_ACCOUNTS` | at once |
+| Look up where a sign in came from | `app.security.ip-geolocation-enabled` | `SECURITY_IP_GEOLOCATION_ENABLED` | at once |
+| Location lookup address | `app.security.ip-geolocation-url` | `SECURITY_IP_GEOLOCATION_URL` | at once |
 | Sign up (feature switch) | `feature.signup` | none, on unless switched off | at once |
 | Google, Facebook and GitHub sign in (feature switch) | `feature.social-login` | none, on unless switched off | at once |
 | Home owner applications (feature switch) | `feature.home-owner-applications` | none, on unless switched off | at once |

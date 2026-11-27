@@ -17,10 +17,12 @@ import java.util.stream.Collectors;
 @Component
 public class OAuthRedirectPolicy {
 
-    private final Set<String> allowed;
+    // Read again whenever an administrator changes the setting, and parsed on every check.
+    @Value("${oauth.allowed-redirect-uris:http://localhost:3000/auth.html}")
+    private String list;
 
-    public OAuthRedirectPolicy(@Value("${oauth.allowed-redirect-uris:http://localhost:3000/auth.html}") String list) {
-        this.allowed = Arrays.stream(list.split(","))
+    private Set<String> allowed() {
+        return Arrays.stream(list.split(","))
                 .map(String::trim)
                 .filter(value -> !value.isEmpty())
                 .collect(Collectors.toUnmodifiableSet());
@@ -29,7 +31,7 @@ public class OAuthRedirectPolicy {
     /** Returns the trimmed address, or throws when it is not on the list. */
     public String require(String redirectUri) {
         String value = redirectUri == null ? "" : redirectUri.trim();
-        if (!allowed.contains(value)) {
+        if (!allowed().contains(value)) {
             throw new RuntimeException("This redirect address is not allowed for sign-in");
         }
         return value;
