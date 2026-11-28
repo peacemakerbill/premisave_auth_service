@@ -95,15 +95,16 @@ public class IdVerificationService {
         List<Check> checks = new ArrayList<>();
         List<BufferedImage> images = new ArrayList<>();
         List<byte[]> raw = new ArrayList<>();
-        load(front, "front", checks, images, raw);
+        List<Boolean> cut = new ArrayList<>();
+        load(front, "front", checks, images, raw, cut);
         if (back != null && !back.isEmpty()) {
-            load(back, "back", checks, images, raw);
+            load(back, "back", checks, images, raw, cut);
         }
 
         // 1 and 2: the pictures themselves. Stop here when they are not good enough: reading them would waste time.
         if (checks.stream().allMatch(Check::passed)) {
             for (int i = 0; i < images.size(); i++) {
-                pictureChecks(images.get(i), raw.get(i), images.size() > 1 ? (i == 0 ? "front" : "back") : null, checks);
+                pictureChecks(images.get(i), raw.get(i), cut.get(i), images.size() > 1 ? (i == 0 ? "front" : "back") : null, checks);
             }
         }
         if (checks.stream().anyMatch(c -> !c.passed())) {
@@ -279,7 +280,11 @@ public class IdVerificationService {
                 number == null ? null : IdTextParser.mask(number), expiry, left);
     }
 
-    private void load(MultipartFile file, String side, List<Check> checks, List<BufferedImage> images, List<byte[]> raw) {
+    /**
+     * Decodes one picture. The document is then cut out of it, stood upright and straightened (when it can be found), so
+     * the checks and the reader see the document and not the table around it. {@code cut} records whether that worked.
+     */
+    private void load(MultipartFile file, String side, List<Check> checks, List<BufferedImage> images, List<byte[]> raw, List<Boolean> cut) {
         String title = "Picture of the " + side;
         long max = props.getMaxFileSizeMb() * 1024L * 1024L;
         if (file.getSize() > max) {
@@ -294,7 +299,10 @@ public class IdVerificationService {
             return;
         }
         try {
-            images.add(ImageAnalysis.decode(data, props.getMaxPixels()));
+            BufferedImage decoded = ImageAnalysis.decode(data, props.getMaxPixels());
+            DocumentNormalizer.Result found = props.isAutoCrop() ? DocumentNormalizer.normalize(decoded) : new DocumentNormalizer.Result(decoded, false);
+            images.add(found.image());
+            cut.add(found.cardFound());
             raw.add(data);
             checks.add(pass("FILE_" + side.toUpperCase(), title));
         } catch (IllegalArgumentException e) {
@@ -302,14 +310,17 @@ public class IdVerificationService {
         }
     }
 
-    private void pictureChecks(BufferedImage image, byte[] data, String side, List<Check> checks) {
+    private void pictureChecks(BufferedImage image, byte[] data, boolean cut, String side, List<Check> checks) {
         String where = side == null ? "" : " (" + side + ")";
         ImageAnalysis.Metrics m = ImageAnalysis.measure(image);
 
-        checks.add(m.shortSide() >= props.getMinShortSide()
+        // With the document cut out, what matters is how many pixels the document itself has, however small it sits in the photo.
+        boolean bigEnough = cut ? Math.max(m.width(), m.height()) >= props.getMinCardLongSide() : m.shortSide() >= props.getMinShortSide();
+        checks.add(bigEnough
                 ? pass("RESOLUTION", "Picture size" + where)
-                : fail("TOO_SMALL", "Picture size" + where,
-                        "The picture is too small to read (" + m.width() + " by " + m.height() + "). Move closer, or use the camera at full quality."));
+                : fail("TOO_SMALL", "Picture size" + where, cut
+                        ? "The document is too small in the picture (only " + Math.max(m.width(), m.height()) + " pixels across). Move closer so it fills most of the frame, or use the camera at full quality."
+                        : "The picture is too small to read (" + m.width() + " by " + m.height() + "). Move closer, or use the camera at full quality."));
 
         checks.add(m.sharpness() >= props.getMinSharpness()
                 ? pass("SHARP", "Sharpness" + where)
@@ -343,7 +354,7 @@ public class IdVerificationService {
         try {
             List<String> lines = new ArrayList<>();
             for (BufferedImage image : images) {
-                lines.addAll(ocr.read(image));
+                lines.addAll(ocr.read(DocumentNormalizer.enhance(image)));
             }
             return lines;
         } catch (IOException e) {

@@ -286,6 +286,9 @@ The service looks for the reader when it starts. If it is missing, or a language
 | `ID_VERIFICATION_ENABLED` | `true` | Turn the check off for a development run. Off means nobody can complete a profile, so keep it on. |
 | `ID_VERIFICATION_OCR_COMMAND` | `tesseract` | The program to run. A full path works. |
 | `ID_VERIFICATION_OCR_LANGUAGES` | `eng` | Language codes joined with a plus, for example `eng+fra+swa`. |
+| `ID_VERIFICATION_AUTO_CROP` | `true` | Cut the card out of the photo, stand it upright and straighten it before checking and reading. Turn off only to compare. |
+| `ID_VERIFICATION_MIN_CARD_LONG_SIDE` | `600` | With the card cut out, its longer side must have at least this many pixels. A small card in a big photo is fine as long as it has enough pixels itself. |
+| `ID_VERIFICATION_MIN_SHORT_SIDE` | `700` | Used only when no card could be found in the picture: the whole picture's shorter side. |
 | `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` | `8` | Tries per person per day. Past it the answer is `429`. |
 
 The limits on picture size, sharpness, brightness and contrast, and the time given to the reader, are under `id-verification` in `application.yml`.

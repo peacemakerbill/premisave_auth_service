@@ -4,6 +4,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 /**
  * Reads the machine readable zone printed on passports, many national ID cards, residence permits and some driving
@@ -12,6 +13,12 @@ import java.util.Optional;
  * check available for documents that have the zone, and it works the same in every country.
  */
 final class Mrz {
+
+    /**
+     * The middle line of a three line zone: birth date and its check digit, sex, expiry and its check digit, then the
+     * nationality. It often has no filler sign at all, so it cannot be recognised by its fillers like the other lines.
+     */
+    private static final Pattern TD1_MIDDLE = Pattern.compile("^[0-9OQDILZSGB]{7}[MFX<][0-9OQDILZSGB]{7}[A-Z<]{3}.*");
 
     private Mrz() {
     }
@@ -30,7 +37,7 @@ final class Mrz {
         List<String> lines = new ArrayList<>();
         for (String raw : ocrLines) {
             String c = clean(raw);
-            if (c.length() >= 28 && c.length() <= 48 && countOf(c, '<') >= 2) {
+            if (c.length() >= 28 && c.length() <= 48 && (countOf(c, '<') >= 2 || TD1_MIDDLE.matcher(c).matches())) {
                 lines.add(c);
             }
         }
@@ -160,6 +167,11 @@ final class Mrz {
         int split = f.indexOf("<<");
         String surname = split < 0 ? f : f.substring(0, split);
         String given = split < 0 ? "" : f.substring(split + 2);
+        // Given names are separated by single fillers; a double filler ends the field, and whatever follows is padding or misread noise.
+        int end = given.indexOf("<<");
+        if (end >= 0) {
+            given = given.substring(0, end);
+        }
         return new String[] {surname.replace('<', ' ').trim(), given.replace('<', ' ').trim()};
     }
 

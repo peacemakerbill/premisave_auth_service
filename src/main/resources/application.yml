@@ -286,6 +286,8 @@ id-verification:
   max-parallel-checks: ${ID_VERIFICATION_MAX_PARALLEL:2}
   max-file-size-mb: ${ID_VERIFICATION_MAX_FILE_MB:8}
   min-short-side: ${ID_VERIFICATION_MIN_SHORT_SIDE:700}
+  auto-crop: ${ID_VERIFICATION_AUTO_CROP:true}
+  min-card-long-side: ${ID_VERIFICATION_MIN_CARD_LONG_SIDE:600}
   min-sharpness: ${ID_VERIFICATION_MIN_SHARPNESS:60}
   max-attempts-per-day: ${ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY:8}
 

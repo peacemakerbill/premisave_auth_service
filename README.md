@@ -403,7 +403,7 @@ Beyond the password, the service keeps a record of devices and sessions and scor
 - **Neutral signup.** One setting makes signup answer the same for a new and an existing email.
 - **Administrators from configuration.** Up to three admins can be created at startup, and invitation links cover the rest. Nothing has a default password.
 
-- **Verified identity.** A profile is complete only after a photo of a national ID, driving licence, passport or residence permit passes an instant check (image quality, editing traces, text and machine readable lines, name match, expiry, one document per account). The picture is not kept, the number is saved on the profile. It needs Tesseract: the Docker image has it, and the startup log says what to install when you run the jar directly.
+- **Verified identity.** A profile is complete only after a photo of a national ID, driving licence, passport or residence permit passes an instant check (the card is cut out of the photo, turned upright and straightened for you, then image quality, editing traces, text and machine readable lines, name match, expiry, one document per account). The picture is not kept, the number is saved on the profile. It needs Tesseract: the Docker image has it, and the startup log says what to install when you run the jar directly.
 
 All of it, with the settings, is in **[docs/ADMIN_AND_ACCOUNT_SECURITY.md](docs/ADMIN_AND_ACCOUNT_SECURITY.md)**.
 

@@ -6,6 +6,7 @@ import javax.imageio.stream.ImageInputStream;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
+import java.awt.geom.AffineTransform;
 import java.awt.image.BufferedImage;
 import java.awt.image.DataBufferByte;
 import java.io.ByteArrayInputStream;
@@ -60,7 +61,8 @@ final class ImageAnalysis {
                 if (image == null) {
                     throw new IllegalArgumentException("The file is not a readable picture.");
                 }
-                return flatten(image);
+                // Phones often store a portrait photo sideways and add a note saying how to turn it: follow the note.
+                return flatten(applyOrientation(image, isJpeg(data) ? exifOrientation(data) : 1));
             } finally {
                 reader.dispose();
             }
@@ -152,5 +154,85 @@ final class ImageAnalysis {
             g.dispose();
         }
         return target;
+    }
+
+    /** Turns or flips the picture the way the EXIF orientation tag (1 to 8) says, so a photo taken in portrait stands upright. */
+    static BufferedImage applyOrientation(BufferedImage src, int orientation) {
+        if (orientation < 2 || orientation > 8) {
+            return src;
+        }
+        int w = src.getWidth();
+        int h = src.getHeight();
+        boolean swap = orientation >= 5;
+        AffineTransform t = switch (orientation) {
+            case 2 -> new AffineTransform(-1, 0, 0, 1, w, 0);
+            case 3 -> new AffineTransform(-1, 0, 0, -1, w, h);
+            case 4 -> new AffineTransform(1, 0, 0, -1, 0, h);
+            case 5 -> new AffineTransform(0, 1, 1, 0, 0, 0);
+            case 6 -> new AffineTransform(0, 1, -1, 0, h, 0);
+            case 7 -> new AffineTransform(0, -1, -1, 0, h, w);
+            default -> new AffineTransform(0, -1, 1, 0, 0, w);
+        };
+        BufferedImage target = new BufferedImage(swap ? h : w, swap ? w : h, BufferedImage.TYPE_INT_RGB);
+        Graphics2D g = target.createGraphics();
+        try {
+            g.drawImage(src, t, null);
+        } finally {
+            g.dispose();
+        }
+        return target;
+    }
+
+    /** Reads the orientation tag from a JPEG's EXIF block. Returns 1 (upright) when there is none. */
+    static int exifOrientation(byte[] d) {
+        try {
+            int pos = 2;
+            while (pos + 4 < d.length) {
+                if ((d[pos] & 0xFF) != 0xFF) {
+                    return 1;
+                }
+                int marker = d[pos + 1] & 0xFF;
+                if (marker == 0xDA || marker == 0xD9) {
+                    return 1;
+                }
+                int length = ((d[pos + 2] & 0xFF) << 8) | (d[pos + 3] & 0xFF);
+                if (marker == 0xE1 && length >= 16 && d[pos + 4] == 'E' && d[pos + 5] == 'x'
+                        && d[pos + 6] == 'i' && d[pos + 7] == 'f') {
+                    return orientationFromTiff(d, pos + 10, pos + 2 + length);
+                }
+                pos += 2 + length;
+            }
+        } catch (RuntimeException e) {
+            return 1;
+        }
+        return 1;
+    }
+
+    private static int orientationFromTiff(byte[] d, int tiff, int end) {
+        boolean little = d[tiff] == 'I';
+        int ifd = tiff + (int) readInt(d, tiff + 4, 4, little);
+        if (ifd + 2 > end) {
+            return 1;
+        }
+        int entries = (int) readInt(d, ifd, 2, little);
+        for (int i = 0; i < entries; i++) {
+            int entry = ifd + 2 + i * 12;
+            if (entry + 12 > end) {
+                return 1;
+            }
+            if (readInt(d, entry, 2, little) == 0x0112) {
+                int value = (int) readInt(d, entry + 8, 2, little);
+                return value >= 1 && value <= 8 ? value : 1;
+            }
+        }
+        return 1;
+    }
+
+    private static long readInt(byte[] d, int offset, int bytes, boolean little) {
+        long value = 0;
+        for (int i = 0; i < bytes; i++) {
+            value = (value << 8) | (d[offset + (little ? bytes - 1 - i : i)] & 0xFF);
+        }
+        return value;
     }
 }

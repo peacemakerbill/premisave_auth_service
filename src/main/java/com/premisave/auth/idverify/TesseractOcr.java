@@ -149,7 +149,9 @@ class TesseractOcr implements OcrEngine {
         if (bestReading.confident() < ENOUGH_WORDS) {
             // Taken sideways or upside down? Try the other three ways up and keep the one the reader is surest of.
             BufferedImage upright = best;
-            for (int quarterTurns : new int[] {1, 3, 2}) {
+            // A card cut out upright is far more likely to be upside down than sideways; a tall picture is the other way round.
+            int[] turns = best.getWidth() >= best.getHeight() ? new int[] {2, 1, 3} : new int[] {1, 3, 2};
+            for (int quarterTurns : turns) {
                 BufferedImage turned = rotate(upright, quarterTurns);
                 Reading reading = run(turned, "6");
                 if (reading.confident() > bestReading.confident()) {
