@@ -264,6 +264,9 @@ public class TechnicianProfileService {
         for (String id : wanted) {
             TechnicianProfile p = byUser.get(id);
             User u = accounts.get(id);
+            if (p == null && isListable(u)) {
+                p = startFor(u);
+            }
             if (p != null && isListable(u)) {
                 out.add(TechnicianMapper.technician(p, u, distance(p, lat, lng)));
             }
@@ -283,11 +286,11 @@ public class TechnicianProfileService {
     }
 
     public TechnicianView viewOf(String userId, Double lat, Double lng) {
-        TechnicianProfile p = profiles.findByUserId(userId).orElseThrow(() -> ApiException.notFound("Technician not found."));
         User u = users.findById(userId).orElse(null);
         if (!isListable(u)) {
             throw ApiException.notFound("Technician not found.");
         }
+        TechnicianProfile p = profiles.findByUserId(userId).orElseGet(() -> startFor(u));
         return TechnicianMapper.technician(p, u, distance(p, lat, lng));
     }
 
@@ -302,8 +305,8 @@ public class TechnicianProfileService {
         if (technicianId.equals(input.raterId())) {
             throw ApiException.badRequest("You cannot rate your own work.");
         }
-        TechnicianProfile profile = profiles.findByUserId(technicianId)
-                .orElseThrow(() -> ApiException.notFound("Technician not found."));
+        User technician = users.findById(technicianId).orElseThrow(() -> ApiException.notFound("Technician not found."));
+        TechnicianProfile profile = profiles.findByUserId(technicianId).orElseGet(() -> startFor(technician));
         if (ratings.existsByJobId(input.jobId())) {
             throw ApiException.conflict("This job has already been rated.");
         }
@@ -457,8 +460,29 @@ public class TechnicianProfileService {
     }
 
     private TechnicianProfile profileOf(User user) {
-        return profiles.findByUserId(user.getId())
-                .orElseThrow(() -> ApiException.notFound("Your technician profile was not found. Please contact support."));
+        return profiles.findByUserId(user.getId()).orElseGet(() -> startFor(user));
+    }
+
+    /**
+     * A technician with no profile gets a starting one the first time it is needed. This covers accounts that became
+     * technicians before profiles were made for them, so the dashboard and the job screens never fail for want of one.
+     * The technician completes it from their own account. Only a technician account is given one.
+     */
+    private TechnicianProfile startFor(User user) {
+        if (user == null || user.getId() == null || user.getRole() != Role.TECHNICIAN) {
+            throw ApiException.notFound("Technician not found.");
+        }
+        TechnicianProfile profile = new TechnicianProfile();
+        profile.setUserId(user.getId());
+        profile.setCategories(new ArrayList<>(List.of(TechnicianCategory.GENERAL_HANDYMAN)));
+        profile.setAvailability(AvailabilityStatus.AVAILABLE);
+        profile.setCountry(user.getCountry());
+        try {
+            return profiles.save(profile);
+        } catch (DuplicateKeyException e) {
+            // Two calls arrived together and the other one made it first.
+            return profiles.findByUserId(user.getId()).orElseThrow(() -> ApiException.notFound("Technician not found."));
+        }
     }
 
     private MyTechnicianView mine(TechnicianProfile p, User user) {
