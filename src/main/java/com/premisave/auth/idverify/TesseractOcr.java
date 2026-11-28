@@ -177,9 +177,12 @@ class TesseractOcr implements OcrEngine {
         Path file = Files.createTempFile("idcheck-", ".png");
         try {
             ImageIO.write(image, "png", file.toFile());
-            Process p = new ProcessBuilder(props.getOcrCommand(), file.toString(), "stdout", "-l", props.getOcrLanguages(), "--psm", psm, "tsv")
-                    .redirectErrorStream(false)
-                    .start();
+            ProcessBuilder builder = new ProcessBuilder(props.getOcrCommand(), file.toString(), "stdout", "-l", props.getOcrLanguages(), "--psm", psm, "tsv")
+                    .redirectErrorStream(false);
+            // Tesseract starts one thread per core by default. With several reads at once the threads fight over the cores
+            // and each read gets far slower, so each read uses one thread. A value set on the server is left alone.
+            builder.environment().putIfAbsent("OMP_THREAD_LIMIT", "1");
+            Process p = builder.start();
             // Drain the error stream so a chatty program cannot block on a full pipe. Its first words go to the log only,
             // because the usual cause of a failed run is a language that is not installed, and the log should say so.
             StringBuilder errors = new StringBuilder();
