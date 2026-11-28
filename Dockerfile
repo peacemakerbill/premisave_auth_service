@@ -31,9 +31,14 @@ RUN ./mvnw -B -q -DskipTests package \
 # ---- Runtime -----------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre-jammy
 
-# curl is used by the health check, tesseract-ocr reads identity documents (add tesseract-ocr-<lang> packages for more languages). The "premisave" user runs the service.
+# Languages of the identity documents, Tesseract codes joined with a plus (eng+fra+swa). Each becomes a tesseract-ocr-<code>
+# package below and the same value is the default of ID_VERIFICATION_OCR_LANGUAGES, so the image and the setting agree.
+#   docker build --build-arg OCR_LANGUAGES=eng+swa -t premisave-auth .
+ARG OCR_LANGUAGES=eng
+
+# curl is used by the health check, tesseract-ocr reads identity documents. The "premisave" user runs the service.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl tesseract-ocr tesseract-ocr-eng \
+ && apt-get install -y --no-install-recommends curl tesseract-ocr $(for l in $(echo "${OCR_LANGUAGES:-eng}" | tr '+' ' '); do printf 'tesseract-ocr-%s ' "$l"; done) \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 premisave \
  && useradd --system --uid 10001 --gid premisave --home-dir /app --shell /usr/sbin/nologin premisave \
@@ -51,6 +56,7 @@ RUN sed -i 's/\r$//' /app/entrypoint.sh && chmod 0755 /app/entrypoint.sh
 #   JAVA_OPTS               memory is a share of the container limit, so a small plan still starts
 #   STORAGE_LOCAL_PATH      where home owner documents are kept. Mount a volume or disk at /data.
 ENV SPRING_PROFILES_ACTIVE=prod \
+    ID_VERIFICATION_OCR_LANGUAGES=${OCR_LANGUAGES} \
     JAVA_OPTS="-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError" \
     STORAGE_LOCAL_PATH=/data/homeowner-onboarding \
     TZ=UTC

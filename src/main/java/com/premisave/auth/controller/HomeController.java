@@ -1,5 +1,6 @@
 package com.premisave.auth.controller;
 
+import com.premisave.auth.idverify.IdCheckStatus;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -12,6 +13,12 @@ import java.util.Map;
 
 @RestController
 public class HomeController {
+
+    private final IdCheckStatus idCheck;
+
+    public HomeController(IdCheckStatus idCheck) {
+        this.idCheck = idCheck;
+    }
 
     /** A browser gets the landing page; every other client gets JSON. */
     @GetMapping("/")
@@ -35,6 +42,8 @@ public class HomeController {
         body.put("status", "UP");
         body.put("service", "auth-service");
         body.put("health", "PASSING");
+        // Only a yes or no: the service stays UP without the text reader, but whoever deploys it can see this at once.
+        body.put("idDocumentChecks", !idCheck.enabled() ? "OFF" : idCheck.ready() ? "READY" : "UNAVAILABLE");
         body.put("timestamp", Instant.now().toString());
         return ResponseEntity.ok(body);
     }

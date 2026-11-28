@@ -274,7 +274,12 @@ In Google Cloud, enable **Places API (New)** and **Geocoding API**, turn on bill
 
 ## Identity document check
 
-Set in `.env` (the names have no prefix). The text reader is the Tesseract program: install it on the server (`apt install tesseract-ocr`, plus `tesseract-ocr-<code>` for every language your documents use). The Docker image already has it with English.
+Set in `.env` (the names have no prefix). The text reader is the Tesseract program, which is a program on the machine and not a Java library, so a service cannot install it by itself.
+
+- **Docker (any operating system, and every server deployment):** nothing to install. The image carries Tesseract. `docker compose up --build` starts the service with MongoDB, Redis and the reader. For languages other than English set `ID_VERIFICATION_OCR_LANGUAGES=eng+swa` in `.env` before building, or pass `--build-arg OCR_LANGUAGES=eng+swa` to `docker build`. One value sets both the packages in the image and the setting.
+- **Running the jar or `./mvnw spring-boot:run` directly:** install it once on that machine. Debian, Ubuntu or Kali: `sudo apt install tesseract-ocr`. macOS: `brew install tesseract`. Windows: `winget install UB-Mannheim.TesseractOCR`, then set `ID_VERIFICATION_OCR_COMMAND` to the full path of `tesseract.exe`. Add `tesseract-ocr-<code>` for every extra language.
+
+The service looks for the reader when it starts. If it is missing, or a language in `ID_VERIFICATION_OCR_LANGUAGES` is not installed, the log says so with the exact command for the machine it runs on, sign in and everything else keep working, and a document upload answers that checks are unavailable. `GET /health` shows `"idDocumentChecks"` as `READY`, `UNAVAILABLE` or `OFF` (it stays `UP` either way).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

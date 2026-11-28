@@ -78,6 +78,71 @@ class TesseractOcr implements OcrEngine {
     }
 
     @Override
+    public Diagnosis diagnose() {
+        String version = "";
+        boolean installed = false;
+        try {
+            List<String> out = runQuick("--version");
+            installed = out != null;
+            if (installed && !out.isEmpty()) {
+                version = out.get(0).trim();
+            }
+        } catch (IOException e) {
+            installed = false;
+        }
+        List<String> languages = new ArrayList<>();
+        if (installed) {
+            try {
+                List<String> out = runQuick("--list-langs");
+                if (out != null) {
+                    // The first line is a heading ("List of available languages ..."), then one code per line.
+                    for (int i = 1; i < out.size(); i++) {
+                        String code = out.get(i).trim();
+                        if (!code.isEmpty()) {
+                            languages.add(code);
+                        }
+                    }
+                }
+            } catch (IOException e) {
+                // Version worked but the list did not: report what is known and let a real read show the cause.
+            }
+        }
+        List<String> missing = new ArrayList<>();
+        if (installed && !languages.isEmpty()) {
+            for (String wanted : props.getOcrLanguages().split("\\+")) {
+                String code = wanted.trim();
+                if (!code.isEmpty() && !languages.contains(code)) {
+                    missing.add(code);
+                }
+            }
+        }
+        return new Diagnosis(installed, version, languages, missing);
+    }
+
+    /** Runs the program with one option and returns its output lines, or null when it did not finish cleanly. */
+    private List<String> runQuick(String option) throws IOException {
+        Process p = new ProcessBuilder(props.getOcrCommand(), option).redirectErrorStream(true).start();
+        List<String> lines = new ArrayList<>();
+        try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                lines.add(line);
+            }
+        }
+        try {
+            if (!p.waitFor(5, TimeUnit.SECONDS)) {
+                p.destroyForcibly();
+                return null;
+            }
+        } catch (InterruptedException e) {
+            p.destroyForcibly();
+            Thread.currentThread().interrupt();
+            return null;
+        }
+        return p.exitValue() == 0 ? lines : null;
+    }
+
+    @Override
     public List<String> read(BufferedImage image) throws IOException {
         BufferedImage best = prepare(image);
         Reading bestReading = run(best, "6");
@@ -113,10 +178,13 @@ class TesseractOcr implements OcrEngine {
             Process p = new ProcessBuilder(props.getOcrCommand(), file.toString(), "stdout", "-l", props.getOcrLanguages(), "--psm", psm, "tsv")
                     .redirectErrorStream(false)
                     .start();
-            // Drain the error stream so a chatty program cannot block on a full pipe.
+            // Drain the error stream so a chatty program cannot block on a full pipe. Its first words go to the log only,
+            // because the usual cause of a failed run is a language that is not installed, and the log should say so.
+            StringBuilder errors = new StringBuilder();
             Thread drain = new Thread(() -> {
                 try {
-                    p.getErrorStream().readAllBytes();
+                    String text = new String(p.getErrorStream().readAllBytes(), StandardCharsets.UTF_8).trim();
+                    errors.append(text, 0, Math.min(text.length(), 300));
                 } catch (IOException ignored) {
                     // The process is going away.
                 }
@@ -141,7 +209,12 @@ class TesseractOcr implements OcrEngine {
                 throw new IOException("The text reader was interrupted.");
             }
             if (p.exitValue() != 0) {
-                throw new IOException("The text reader failed.");
+                try {
+                    drain.join(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                throw new IOException("The text reader failed" + (errors.length() > 0 ? ": " + errors.toString().replaceAll("\\s+", " ") : "."));
             }
             return parseTsv(rows);
         } finally {

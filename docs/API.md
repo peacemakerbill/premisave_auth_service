@@ -351,5 +351,5 @@ These need `X-API-Key` and no user token. They are for other Premisave services,
 | Method and path | Does |
 | --- | --- |
 | `GET /` | A small status page for browsers, or `{ "service": "auth-service", "platform": "Premisave", "status": "RUNNING", "message": "..." }` for anything else. |
-| `GET /health` | `{ "status": "UP", "service": "auth-service", "health": "PASSING", "timestamp": "..." }`. It always says UP while the process runs. It does not test MongoDB, Redis or mail. |
+| `GET /health` | `{ "status": "UP", "service": "auth-service", "health": "PASSING", "idDocumentChecks": "READY", "timestamp": "..." }`. It always says UP while the process runs. It does not test MongoDB, Redis or mail. `idDocumentChecks` is `READY`, `UNAVAILABLE` (the Tesseract text reader or a language is not installed) or `OFF`. |
 | `POST /contact` | The contact form. Body: `name` (2 to 100 characters), `email`, `topic` (up to 60), `message` (10 to 2000), and `website`, a hidden field that real people leave empty. Answers `201`. Limited per address. |

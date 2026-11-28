@@ -1,6 +1,7 @@
 # Premisave auth-service, DEVELOPMENT.
 #
-# Starts the service together with its own MongoDB and Redis, so nothing else has to be installed:
+# Starts the service together with its own MongoDB and Redis, and the Tesseract text reader for identity documents, so
+# nothing else has to be installed on Windows, macOS or Linux (only Docker):
 #
 #     docker compose up --build
 #
@@ -14,7 +15,11 @@ name: premisave-auth-dev
 
 services:
   auth:
-    build: .
+    build:
+      context: .
+      args:
+        # Languages of the documents to read (Tesseract codes joined with a plus). Set ID_VERIFICATION_OCR_LANGUAGES in .env.
+        OCR_LANGUAGES: ${ID_VERIFICATION_OCR_LANGUAGES:-eng}
     image: premisave-auth:dev
     container_name: premisave-auth-dev
     env_file:
