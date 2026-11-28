@@ -620,20 +620,13 @@ public class UserManagementService {
             throw new IllegalArgumentException("Password must be at least 8 characters long");
         }
         
-        if (!password.matches(".*[A-Z].*")) {
-            throw new IllegalArgumentException("Password must contain at least one uppercase letter");
+        // Any letter will do, capital or small, and no special character is needed. The app shows the same rule.
+        if (password.chars().noneMatch(Character::isLetter)) {
+            throw new IllegalArgumentException("Password must contain at least one letter");
         }
-        
-        if (!password.matches(".*[a-z].*")) {
-            throw new IllegalArgumentException("Password must contain at least one lowercase letter");
-        }
-        
-        if (!password.matches(".*\\d.*")) {
+
+        if (password.chars().noneMatch(Character::isDigit)) {
             throw new IllegalArgumentException("Password must contain at least one digit");
-        }
-        
-        if (!password.matches(".*[@#$%^&+=!].*")) {
-            throw new IllegalArgumentException("Password must contain at least one special character (@#$%^&+=!)");
         }
     }
 }
