@@ -2,12 +2,16 @@ package com.premisave.auth.service;
 
 import com.premisave.auth.dto.UserDto;
 import com.premisave.auth.dto.UserSearchRequest;
+import com.premisave.auth.entity.TechnicianProfile;
 import com.premisave.auth.entity.User;
+import com.premisave.auth.enums.AvailabilityStatus;
 import com.premisave.auth.enums.Role;
 import com.premisave.auth.enums.SecurityEventType;
 import com.premisave.auth.enums.SecuritySeverity;
+import com.premisave.auth.enums.TechnicianCategory;
 import com.premisave.auth.exception.ApiException;
 import com.premisave.auth.repository.ProfileViewRepository;
+import com.premisave.auth.repository.TechnicianProfileRepository;
 import com.premisave.auth.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.modelmapper.ModelMapper;
@@ -39,12 +43,13 @@ public class UserManagementService {
     private final PasswordChangeSecurityHandler passwordChanges;
     private final PasswordResetService passwordReset;
     private final ProfileViewRepository profileViews;
+    private final TechnicianProfileRepository technicianProfiles;
 
     public UserManagementService(UserRepository userRepository, ModelMapper modelMapper, PasswordEncoder passwordEncoder,
                                  SessionService sessionService, SecurityAuditService audit,
                                  SecurityNotificationService notifications,
                                  PasswordChangeSecurityHandler passwordChanges, PasswordResetService passwordReset,
-                                 ProfileViewRepository profileViews) {
+                                 ProfileViewRepository profileViews, TechnicianProfileRepository technicianProfiles) {
         this.userRepository = userRepository;
         this.modelMapper = modelMapper;
         this.passwordEncoder = passwordEncoder;
@@ -54,6 +59,7 @@ public class UserManagementService {
         this.passwordChanges = passwordChanges;
         this.passwordReset = passwordReset;
         this.profileViews = profileViews;
+        this.technicianProfiles = technicianProfiles;
         
         configureModelMapper();
     }
@@ -257,6 +263,7 @@ public class UserManagementService {
 
         if (user.getRole() != previousRole) {
             auditRoleChange(user, previousRole, user.getRole(), "Updated through user management");
+            ensureTechnicianProfile(user);
         }
         if (passwordChanged) {
             passwordChanges.afterPasswordChange(user, null, SecurityEventType.PASSWORD_CHANGED, actorId(),
@@ -466,6 +473,7 @@ public class UserManagementService {
             userRepository.save(user);
             auditRoleChange(user, previousRole, newRole,
                     reason == null || reason.isBlank() ? "No reason provided" : reason.trim());
+            ensureTechnicianProfile(user);
             
             log.info("Role changed successfully from {} to {} for user: {}", 
                     previousRole, newRole, user.getEmail());
@@ -473,6 +481,32 @@ public class UserManagementService {
         } catch (IllegalArgumentException e) {
             throw new RuntimeException("Invalid role provided: " + role + ". Allowed roles: " + 
                     java.util.Arrays.toString(Role.values()));
+        }
+    }
+
+    /**
+     * A technician needs a profile to be found by customers and to take jobs. Technicians who come through an application get
+     * theirs when it is approved. When an administrator makes someone a technician directly there is no application, so a
+     * starting profile is made here and the technician completes it from their own account. An existing profile is kept.
+     */
+    private void ensureTechnicianProfile(User user) {
+        if (user.getRole() != Role.TECHNICIAN || user.getId() == null) {
+            return;
+        }
+        try {
+            if (technicianProfiles.findByUserId(user.getId()).isPresent()) {
+                return;
+            }
+            TechnicianProfile profile = new TechnicianProfile();
+            profile.setUserId(user.getId());
+            profile.setCategories(new java.util.ArrayList<>(List.of(TechnicianCategory.GENERAL_HANDYMAN)));
+            profile.setAvailability(AvailabilityStatus.AVAILABLE);
+            profile.setCountry(user.getCountry());
+            technicianProfiles.save(profile);
+            log.info("Started a technician profile for user {} made a technician by an administrator", user.getId());
+        } catch (RuntimeException e) {
+            // The role change stands. The technician can still be given a profile later.
+            log.warn("Could not start a technician profile for user {}: {}", user.getId(), e.getMessage());
         }
     }
 
