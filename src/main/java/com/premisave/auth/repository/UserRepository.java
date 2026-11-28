@@ -70,8 +70,8 @@ public interface UserRepository extends MongoRepository<User, String> {
 
     Optional<User> findByGithubId(String githubId);
 
-    // One account per identity document
-    boolean existsByIdNumberKeyAndIdNot(String idNumberKey, String id);
+    // How many other accounts are already verified with an identity document
+    long countByIdNumberKeyAndIdNot(String idNumberKey, String id);
 
     // Check if email exists (for validation)
     boolean existsByEmail(String email);

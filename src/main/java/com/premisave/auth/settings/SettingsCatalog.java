@@ -29,6 +29,7 @@ public class SettingsCatalog {
             SettingDef.text("email.support", "Support email", "Addresses", "Shown to people who need help.", "SUPPORT_EMAIL", true),
             SettingDef.number("rate-limit.requests-per-minute", "Requests per minute", "Limits", "How many calls one client may make in a minute before it is slowed down.", "RATE_LIMIT_REQUESTS_PER_MINUTE", false),
             SettingDef.number("app.security.max-devices-per-user", "Devices per person", "Limits", "The most devices remembered for one person.", "SECURITY_MAX_DEVICES_PER_USER", true),
+            SettingDef.number("id-verification.max-accounts-per-document", "Accounts per identity document", "Limits", "How many accounts may be verified with the same national ID or driving licence.", "ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT", true),
             SettingDef.number("app.security.session-ttl-days", "Session length (days)", "Limits", "How long a sign in lasts.", "SECURITY_SESSION_TTL_DAYS", true),
             SettingDef.number("app.security.login-max-failures", "Failed sign ins before a lockout", "Limits", "Wrong passwords allowed before the account is locked for a while.", "SECURITY_LOGIN_MAX_FAILURES", true),
             SettingDef.number("app.security.login-lockout-minutes", "Lockout length (minutes)", "Limits", "How long the first lockout lasts.", "SECURITY_LOGIN_LOCKOUT_MINUTES", true),

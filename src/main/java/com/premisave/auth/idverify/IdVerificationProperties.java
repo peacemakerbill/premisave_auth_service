@@ -50,6 +50,9 @@ public class IdVerificationProperties {
     /** Spread of brightness. A washed out or flat picture falls below this. */
     private double minContrast = 28.0;
 
+    /** How many accounts may be verified with the same document. An administrator can change it in the app settings. */
+    private int maxAccountsPerDocument = 3;
+
     /** Failed or unfinished tries one account may make in 24 hours. */
     private int maxAttemptsPerDay = 8;
 

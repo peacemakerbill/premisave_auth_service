@@ -290,6 +290,7 @@ id-verification:
   min-card-long-side: ${ID_VERIFICATION_MIN_CARD_LONG_SIDE:600}
   min-sharpness: ${ID_VERIFICATION_MIN_SHARPNESS:60}
   max-attempts-per-day: ${ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY:8}
+  max-accounts-per-document: ${ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT:3}
 
 # ── Places: address search and map pin lookups ──
 # With a key, the apps get Google Places suggestions, which know Nairobi estates, roads and landmarks well.

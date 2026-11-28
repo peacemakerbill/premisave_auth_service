@@ -40,7 +40,7 @@ import java.util.concurrent.TimeUnit;
  *     must be on it, and a document number must be found: from the machine readable lines when there are any (their
  *     check digits must add up), otherwise next to a number label, otherwise typed by the person and found on the page.
  *  4. The expiry date, when there is one, is in the future.
- *  5. The number is not already linked to another account.
+ *  5. The number is not already linked to the most accounts one document may verify (3 unless an administrator changed it).
  *
  * The picture is analysed in memory and thrown away. Only the outcome of each try is kept, never the picture and never
  * the number, so the attempt log carries no personal data.
@@ -195,12 +195,12 @@ public class IdVerificationService {
         boolean othersFailed = checks.stream().anyMatch(c -> !c.passed() && !c.code().equals("NUMBER_UNCERTAIN"));
         if (number != null && !othersFailed) {
             String key = type.name() + ":" + number;
-            if (users.existsByIdNumberKeyAndIdNot(key, user.getId())) {
-                checks.add(fail("NUMBER_IN_USE", "Not used by another account",
-                        "This document is already linked to another Premisave account. If that account is yours, sign in to it. Otherwise contact support."));
+            int limit = Math.max(1, props.getMaxAccountsPerDocument());
+            if (users.countByIdNumberKeyAndIdNot(key, user.getId()) >= limit) {
+                checks.add(fail("NUMBER_IN_USE", "Document not over its account limit", inUseMessage(limit)));
                 return finish(user, type, checks, null, null, "REJECTED", used);
             }
-            checks.add(pass("NUMBER_UNIQUE", "Not used by another account"));
+            checks.add(pass("NUMBER_UNIQUE", "Document not over its account limit"));
             return save(user, type, number, key, expiry, checks, used);
         }
         if (needsNumber && !othersFailed) {
@@ -224,6 +224,11 @@ public class IdVerificationService {
 
     // ---------------------------------------------------------------- internals
 
+    private static String inUseMessage(int limit) {
+        return "This document is already linked to the most Premisave accounts it can verify (" + limit
+                + "). If one of them is yours, sign in to it. Otherwise contact support.";
+    }
+
     private IdVerificationResult save(User user, IdType type, String number, String key, LocalDate expiry, List<Check> checks, int used) {
         user.setIdType(type);
         user.setIdNumber(number);
@@ -234,9 +239,8 @@ public class IdVerificationService {
         try {
             users.save(user);
         } catch (DuplicateKeyException e) {
-            // Two accounts sent the same document at the same moment. The unique index decided.
-            checks.add(fail("NUMBER_IN_USE", "Not used by another account",
-                    "This document is already linked to another Premisave account. If that account is yours, sign in to it. Otherwise contact support."));
+            // An older database may still hold the unique index on the document number. It is dropped at start up.
+            checks.add(fail("NUMBER_IN_USE", "Document not over its account limit", inUseMessage(Math.max(1, props.getMaxAccountsPerDocument()))));
             return finish(user, type, checks, null, null, "REJECTED", used);
         }
         audit.event(SecurityEventType.ID_VERIFIED).user(user.getId()).actor(user.getId())

@@ -290,6 +290,7 @@ The service looks for the reader when it starts. If it is missing, or a language
 | `ID_VERIFICATION_MIN_CARD_LONG_SIDE` | `600` | With the card cut out, its longer side must have at least this many pixels. A small card in a big photo is fine as long as it has enough pixels itself. |
 | `ID_VERIFICATION_MIN_SHORT_SIDE` | `700` | Used only when no card could be found in the picture: the whole picture's shorter side. |
 | `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` | `8` | Tries per person per day. Past it the answer is `429`. |
+| `ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT` | `3` | How many accounts may be verified with the same document. Also editable by an administrator in the app settings (key `id-verification.max-accounts-per-document`), and it applies at once. |
 
 The limits on picture size, sharpness, brightness and contrast, and the time given to the reader, are under `id-verification` in `application.yml`.
 

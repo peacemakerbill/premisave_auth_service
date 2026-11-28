@@ -45,9 +45,16 @@ public class SecurityIndexInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             // One record per (user, device token): prevents duplicate device registrations.
-            // One account per identity document. Partial, so the many accounts without a document do not clash.
+            // A document may verify several accounts (the limit is a setting), so the old unique index goes and a plain
+            // one takes its place, used to count the accounts a document is on. Partial, so accounts without a document are left out.
+            try {
+                mongo.indexOps(User.class).dropIndex("id_number_key_unique");
+                log.info("Dropped the old one account per document index.");
+            } catch (RuntimeException ignored) {
+                // Already gone, or never created.
+            }
             mongo.indexOps(User.class).createIndex(
-                    new Index().on("idNumberKey", Sort.Direction.ASC).unique().named("id_number_key_unique")
+                    new Index().on("idNumberKey", Sort.Direction.ASC).named("id_number_key")
                             .partial(PartialIndexFilter.of(Criteria.where("idNumberKey").exists(true))));
             mongo.indexOps(IdVerificationAttempt.class).createIndex(
                     new Index().on("userId", Sort.Direction.ASC).on("at", Sort.Direction.DESC).named("user_time"));
