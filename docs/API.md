@@ -146,6 +146,8 @@ These are `POST` on purpose. A `GET` that changes something is triggered by mail
 | `GET /profile/all` | Signed in | All active people, for browsing. |
 | `PUT /profile/update` | Signed in | Body: any of `username`, `firstName`, `middleName`, `lastName`, `phoneNumber`, `address1`, `address2`, `country`, `language`. |
 | `POST /profile/upload-profile-picture` | Signed in | Multipart, field `file`. The picture is stored on Cloudinary. |
+| `POST /profile/id-verification` | Signed in | Multipart: `idType` (`NATIONAL_ID`, `DRIVING_LICENCE`, `PASSPORT` or `RESIDENCE_PERMIT`), `front` (JPEG or PNG, required), `back` (optional), `idNumber` (optional, only when asked for). Answers at once with `verified`, `status` (`VERIFIED`, `REJECTED` or `NEEDS_NUMBER`), a plain `message`, the list of `checks` that ran (each with `code`, `title`, `passed`, `detail`), the masked number, `expiresAt` and `attemptsLeftToday`. `429` after too many tries in a day, `503` when the text reader is not installed. The picture is not kept. See [Identity document check](ADMIN_AND_ACCOUNT_SECURITY.md#9-identity-document-check). |
+| `GET /profile/id-verification` | Signed in | The same shape without running anything: whether the document is verified, which kind, the number with all but its last four characters hidden, and the tries left today. |
 | `POST /profile/change-password` | Signed in | Body: `currentPassword`, `newPassword`, `confirmPassword`. |
 | `GET /profile/public/directory` | API key | Id, email and phone number of every active, non-archived user, for other services. Keep the key private. |
 
@@ -289,6 +291,7 @@ These need `X-API-Key` and no user token. They are for other Premisave services,
 | Method and path | Answers |
 | --- | --- |
 | `GET /internal/users/validate-email/{email}` | Always `200`: `{ "valid": true, "reason": "" }`, or `valid: false` with `reason` one of `NOT_FOUND`, `INACTIVE`, `UNVERIFIED`, `ARCHIVED` or `INVALID_FORMAT`. |
+| `GET /internal/users/{userId}` | The identity of one account for another service: `id`, `email`, `fullName`, `firstName`, `lastName`, `phoneNumber`, `address1`, `country`, `profilePictureUrl`, `role`, `active`, `verified`, `idType`, `idNumber`, `idVerified`, `idVerifiedAt`, `createdAt`, `lastLoginAt`. `404` if there is no such account. The property service uses it to register a tenant from the profile. |
 | `GET /internal/users/{email}/details` | `id`, `email`, `role`, `active`, `verified`, `firstName`, `middleName`, `lastName`. `404` if there is no such account. |
 | `GET /internal/sessions/{sid}?userId=` | `{ "active": true }` or false. The `sid` and `userId` are claims of the access token. |
 | `POST /internal/notifications/email` | Body `userId`, `subject`, `message` (required), `title`, `details` (label and value pairs), `buttonLabel`, `buttonPath` (a path on the web app), `icon` (one or two characters for the round badge, default `G`, the messenger sends `@` for tags). `202 { "queued": true }` as soon as it is queued, `400` when a required field is missing. The address never leaves this service. Only a verified, active account is emailed. |

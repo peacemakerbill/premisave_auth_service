@@ -133,7 +133,31 @@ Before turning it on, make sure every client stores `refreshToken` and calls `PO
 
 `SECURITY_HIDE_EXISTING_ACCOUNTS=true` makes `POST /auth/signup` return `202` with the same message for a new and an already-registered email, and no tokens. A new address gets an account and a verification email. An existing address gets a "someone tried to register with your email" notice (at most once an hour) and nothing is changed. The user signs in after verifying, so the client must stop expecting tokens from signup. Password hashing is done in both cases so response time gives little away, but a determined attacker may still measure small differences. A taken username is still reported, because usernames are not secret.
 
-## 9. Limitations
+## 9. Identity document check
+
+A profile is **complete** only when it has a first name, a last name, a phone number and a verified identity document (national ID, driving licence, passport or residence permit). `GET /profile/me` carries `profileComplete` and `missingProfileItems`, so a client can say what is left. Other people see only the masked number (all but the last four characters hidden); the full number is shown to its owner and to the property service through `GET /internal/users/{userId}`.
+
+The person sends a photo of the front, and of the back when the document has one, to `POST /profile/id-verification`. The answer comes back in the same request. Nothing is queued and no person reviews it. These checks run, and every one is listed in the answer with a plain reason:
+
+1. **The file.** A real JPEG or PNG within the size limit, large enough to read (shortest side at least `min-short-side`), sharp (variance of the Laplacian at least `min-sharpness`), neither too dark nor too bright, with enough contrast.
+2. **Editing traces.** The picture's metadata must not name an editing program (Photoshop, GIMP, Canva and similar).
+3. **Readable.** The text reader finds enough words. A photo taken sideways or upside down is turned and read again.
+4. **The right kind of document.** Words on the card are matched to the kind the person chose, in several languages.
+5. **Machine readable lines.** When the document has them (passports, most ID cards and some licences), the check digits of ICAO 9303 are verified. One changed character fails them.
+6. **The name** on the document must match the first and last name on the profile, allowing for small reading errors and for the order of names.
+7. **The number.** It is taken from the machine readable lines, or from a labelled field. When the reader is not sure, the status is `NEEDS_NUMBER` and the person types the number, which must then appear on the document.
+8. **Not expired.**
+9. **One document, one account.** The number is stored as a key of the kind and the normalised number, under a unique index. A second account that sends the same document is refused.
+
+On success the profile gets `idType`, `idNumber`, `idVerified`, `idVerifiedAt` and `idExpiresAt`, and `ID_VERIFIED` is written to the audit trail. Failures write `ID_VERIFICATION_FAILED` with the codes of the checks that failed. The picture is never stored, only a record of the attempt (kind, outcome, failed codes, time), which is deleted after a year. Each person has `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` tries a day, and at most `max-parallel-checks` pictures are read at once on a server.
+
+Changing the first or last name clears the verification (`ID_VERIFICATION_RESET` in the audit trail), because the document no longer matches the profile.
+
+**What this proves and what it does not.** It shows that a clear picture of a document of the right kind was taken, that its printed name, number and expiry agree with each other and with the profile, that the machine readable lines are internally consistent, and that nobody else holds an account on that document. It cannot prove the document is genuine: that needs the issuing authority's register, which this service does not reach. It cannot see a careful edit that leaves no trace in the file and keeps every field consistent, and it does not match the face to the person. Pixel level analysis of edited areas was tried on test pictures and did not separate edits from honest photos, so it is not used. Where a legal check of identity is required, treat `idVerified` as a strong first filter and add a review by a person or a provider's check.
+
+If the text reader is not installed, the answer is `503` and nobody is approved by default.
+
+## 10. Limitations
 
 * Device recognition is a cookie plus a user-agent summary. It is not unique identification, and the user agent is spoofable.
 * Location is approximate and off by default.

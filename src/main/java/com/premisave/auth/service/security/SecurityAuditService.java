@@ -35,7 +35,7 @@ public class SecurityAuditService {
     private static final Set<SecurityEventType> FAILURES = EnumSet.of(
             SecurityEventType.SIGN_IN_FAILED, SecurityEventType.SIGN_IN_THROTTLED, SecurityEventType.ACCOUNT_LOCKED,
             SecurityEventType.REFRESH_TOKEN_REUSE, SecurityEventType.CONTACT_MESSAGE_FAILED,
-            SecurityEventType.NOTIFICATION_FAILED);
+            SecurityEventType.NOTIFICATION_FAILED, SecurityEventType.ID_VERIFICATION_FAILED);
 
     private final SecurityEventRepository repository;
     private final Clock clock;

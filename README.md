@@ -395,6 +395,8 @@ Beyond the password, the service keeps a record of devices and sessions and scor
 - **Neutral signup.** One setting makes signup answer the same for a new and an existing email.
 - **Administrators from configuration.** Up to three admins can be created at startup, and invitation links cover the rest. Nothing has a default password.
 
+- **Verified identity.** A profile is complete only after a photo of a national ID, driving licence, passport or residence permit passes an instant check (image quality, editing traces, text and machine readable lines, name match, expiry, one document per account). The picture is not kept, the number is saved on the profile. It needs Tesseract on the server.
+
 All of it, with the settings, is in **[docs/ADMIN_AND_ACCOUNT_SECURITY.md](docs/ADMIN_AND_ACCOUNT_SECURITY.md)**.
 
 <img src="docs/assets/divider.svg" alt="" width="100%"/>
@@ -604,6 +606,7 @@ These are real, and worth knowing before you go live. [docs/DEPLOYMENT.md](docs/
 - **Unexpected errors show their message.** A 500 answer includes a `debugMessage` with the exception text, and a plain `RuntimeException` answers 400. Remove the field before production.
 - **`/health` always says UP.** It does not check MongoDB, Redis or mail.
 - **Logging is verbose.** `com.premisave.auth` and Spring Data MongoDB log at `DEBUG` by default.
+- **The identity check cannot prove a document is genuine.** It checks the picture and that the fields agree, not an issuing register, and it needs Tesseract installed. Details in [docs/ADMIN_AND_ACCOUNT_SECURITY.md](docs/ADMIN_AND_ACCOUNT_SECURITY.md#9-identity-document-check).
 - **No second factor.** Suspicious sign ins are scored and alerted, not challenged.
 - **Two defaults to replace.** `application.yml` falls back to a personal address for `GMAIL_USERNAME` and `SUPPORT_EMAIL`. Set both in production.
 - **Leftovers.** `/swagger-ui/**` and `/v3/api-docs/**` are allowed in the route rules, but no Swagger library is in the build, and `/test/**` has no controller. The `spring-boot-starter-amqp` and Bucket4j Lettuce dependencies are not used. The `bin/` folder is committed IDE output and can be deleted.

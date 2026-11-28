@@ -1,5 +1,6 @@
 package com.premisave.auth.entity;
 
+import com.premisave.auth.enums.IdType;
 import com.premisave.auth.enums.Language;
 import com.premisave.auth.enums.Role;
 import lombok.Data;
@@ -14,6 +15,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
@@ -45,6 +47,26 @@ public class User implements UserDetails {
     private String profilePictureUrl;
     private String password;
     private Role role;
+
+    // === IDENTITY DOCUMENT ===
+    // Set only by IdVerificationService after a document passed every check. The picture itself is never kept.
+
+    /** Which kind of document was verified: national ID, driving licence, passport or residence permit. */
+    private IdType idType;
+
+    /** The number printed on the verified document, as read from it. */
+    private String idNumber;
+
+    /** The type and the number joined and upper-cased, with spaces and dashes removed. Backs the one-account-per-document rule. */
+    private String idNumberKey;
+
+    /** True once a document passed every check. A profile is not complete without it. */
+    private boolean idVerified = false;
+
+    private LocalDateTime idVerifiedAt;
+
+    /** Expiry date printed on the document, when it has one. */
+    private LocalDate idExpiresAt;
 
     // === SOCIAL LOGIN PROVIDER IDS ===
     private String googleId;

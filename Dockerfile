@@ -31,9 +31,9 @@ RUN ./mvnw -B -q -DskipTests package \
 # ---- Runtime -----------------------------------------------------------------------------------
 FROM eclipse-temurin:21-jre-jammy
 
-# curl is used by the health check. The "premisave" user runs the service.
+# curl is used by the health check, tesseract-ocr reads identity documents (add tesseract-ocr-<lang> packages for more languages). The "premisave" user runs the service.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends curl \
+ && apt-get install -y --no-install-recommends curl tesseract-ocr tesseract-ocr-eng \
  && rm -rf /var/lib/apt/lists/* \
  && groupadd --system --gid 10001 premisave \
  && useradd --system --uid 10001 --gid premisave --home-dir /app --shell /usr/sbin/nologin premisave \

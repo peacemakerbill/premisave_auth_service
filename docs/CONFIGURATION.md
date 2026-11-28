@@ -21,6 +21,7 @@ Every setting of the auth-service, with its default and what it does. All of the
 - [Addresses](#addresses)
 - [Data stores](#data-stores)
 - [Mail and profile pictures](#mail-and-profile-pictures)
+- [Identity document check](#identity-document-check)
 - [Tokens](#tokens)
 - [Social sign in](#social-sign-in)
 - [Administrators](#administrators)
@@ -260,6 +261,19 @@ Address search for the apps. The Google key stays on the server.
 | `PLACES_REQUESTS_PER_USER_PER_MINUTE` | `90` | One account cannot make more Google calls than this per minute, which protects your bill. |
 
 In Google Cloud, enable **Places API (New)** and **Geocoding API**, turn on billing, create a key, and restrict it to those two APIs and to this server's IP address.
+
+## Identity document check
+
+Set in `.env` (the names have no prefix). The text reader is the Tesseract program: install it on the server (`apt install tesseract-ocr`, plus `tesseract-ocr-<code>` for every language your documents use). The Docker image already has it with English.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `ID_VERIFICATION_ENABLED` | `true` | Turn the check off for a development run. Off means nobody can complete a profile, so keep it on. |
+| `ID_VERIFICATION_OCR_COMMAND` | `tesseract` | The program to run. A full path works. |
+| `ID_VERIFICATION_OCR_LANGUAGES` | `eng` | Language codes joined with a plus, for example `eng+fra+swa`. |
+| `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` | `8` | Tries per person per day. Past it the answer is `429`. |
+
+The limits on picture size, sharpness, brightness and contrast, and the time given to the reader, are under `id-verification` in `application.yml`.
 
 ## Things that are not settings
 

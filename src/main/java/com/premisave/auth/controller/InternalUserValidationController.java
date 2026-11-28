@@ -1,6 +1,7 @@
 package com.premisave.auth.controller;
 
 import com.premisave.auth.dto.UserDetailsInternalResponse;
+import com.premisave.auth.dto.UserIdentityInternalResponse;
 import com.premisave.auth.exception.ApiException;
 import com.premisave.auth.repository.UserRepository;
 import lombok.extern.slf4j.Slf4j;
@@ -120,6 +121,29 @@ public class InternalUserValidationController {
                     log.debug("User-details lookup: no account found for — {}", email);
                     throw ApiException.notFound("No account found for that email.");
                 });
+    }
+
+    /**
+     * One person by id, with contact details and the verified identity document. Used by the property service to register
+     * a tenant from the profile, and to find the wallet account of a property owner.
+     *
+     * GET /internal/users/{userId}
+     * Header: X-API-Key: <secret>
+     */
+    @GetMapping("/{userId}")
+    public ResponseEntity<UserIdentityInternalResponse> getUserById(@PathVariable String userId) {
+        return userRepository.findById(userId)
+                .map(user -> {
+                    String name = java.util.stream.Stream.of(user.getFirstName(), user.getMiddleName(), user.getLastName())
+                            .filter(p -> p != null && !p.isBlank()).map(String::trim).collect(java.util.stream.Collectors.joining(" "));
+                    return ResponseEntity.ok(new UserIdentityInternalResponse(
+                            user.getId(), user.getEmail(), name.isEmpty() ? null : name, user.getFirstName(), user.getLastName(),
+                            user.getPhoneNumber(), user.getAddress1(), user.getCountry(), user.getProfilePictureUrl(),
+                            user.getRole() == null ? null : user.getRole().name(), user.isActive(), user.isVerified(),
+                            user.getIdType(), user.getIdNumber(), user.isIdVerified(), user.getIdVerifiedAt(),
+                            user.getCreatedAt(), user.getLastLoginAt()));
+                })
+                .orElseThrow(() -> ApiException.notFound("No account found for that id."));
     }
 
     private ResponseEntity<Map<String, Object>> validationResponse(boolean valid, String reason) {

@@ -9,7 +9,7 @@ import java.time.Clock;
 
 /** Registers the app.security.* and app.admins.* properties and a Clock that tests can replace. */
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, AdminsProperties.class})
+@EnableConfigurationProperties({SecurityProperties.class, AdminsProperties.class, com.premisave.auth.idverify.IdVerificationProperties.class})
 public class SecurityBeansConfig {
 
     @Bean

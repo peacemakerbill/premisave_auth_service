@@ -95,9 +95,22 @@ public class ProfileService {
             }
         }
 
+        boolean nameChanged = changed(user.getFirstName(), request.getFirstName()) || changed(user.getLastName(), request.getLastName());
         if (request.getFirstName() != null) user.setFirstName(request.getFirstName().trim());
         if (request.getMiddleName() != null) user.setMiddleName(request.getMiddleName().trim());
         if (request.getLastName() != null) user.setLastName(request.getLastName().trim());
+        if (nameChanged && user.isIdVerified()) {
+            // The document was matched against the old name, so it no longer proves who this is. It has to be checked again.
+            user.setIdVerified(false);
+            user.setIdVerifiedAt(null);
+            user.setIdNumber(null);
+            user.setIdNumberKey(null);
+            user.setIdType(null);
+            user.setIdExpiresAt(null);
+            audit.event(com.premisave.auth.enums.SecurityEventType.ID_VERIFICATION_RESET).user(user.getId()).actor(user.getId())
+                    .client(com.premisave.auth.service.security.RequestAttributes.currentClient())
+                    .reason("Name changed after the identity document was verified").write();
+        }
         if (request.getPhoneNumber() != null) user.setPhoneNumber(request.getPhoneNumber().trim());
         if (request.getAddress1() != null) user.setAddress1(request.getAddress1().trim());
         if (request.getAddress2() != null) user.setAddress2(request.getAddress2().trim());
@@ -116,6 +129,30 @@ public class ProfileService {
         audit.event(com.premisave.auth.enums.SecurityEventType.PROFILE_UPDATED).user(user.getId()).actor(user.getId())
                 .client(com.premisave.auth.service.security.RequestAttributes.currentClient())
                 .reason("Profile details were changed").write();
+    }
+
+    private static boolean changed(String current, String requested) {
+        if (requested == null) {
+            return false;
+        }
+        String a = current == null ? "" : current.trim();
+        return !a.equalsIgnoreCase(requested.trim());
+    }
+
+    /** What a person still has to do before the profile counts as complete. */
+    static List<String> missingItems(User user) {
+        List<String> missing = new java.util.ArrayList<>();
+        if (user.getFirstName() == null || user.getFirstName().isBlank()) missing.add("First name");
+        if (user.getLastName() == null || user.getLastName().isBlank()) missing.add("Last name");
+        if (user.getPhoneNumber() == null || user.getPhoneNumber().isBlank()) missing.add("Phone number");
+        if (!user.isIdVerified()) missing.add("Identity document (national ID or driving licence)");
+        return missing;
+    }
+
+    private static String maskNumber(String number) {
+        if (number == null || number.isBlank()) return null;
+        String n = number.trim();
+        return n.length() <= 4 ? "****" : "*".repeat(Math.min(6, n.length() - 4)) + n.substring(n.length() - 4);
     }
 
     /**
@@ -242,7 +279,10 @@ public class ProfileService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        return convertToDto(user);
+        UserDto dto = convertToDto(user);
+        // Only the person themselves sees the whole number.
+        dto.setIdNumber(user.getIdNumber());
+        return dto;
     }
 
     public UserDto getUserPublicProfile(String userId) {
@@ -251,8 +291,19 @@ public class ProfileService {
 
         UserDto dto = convertToDto(user);
         dto.setPassword(null);
+        hideIdentityDetails(dto);
 
         return dto;
+    }
+
+    /** Other people see whether a profile is verified, never which document or which number. */
+    private static void hideIdentityDetails(UserDto dto) {
+        dto.setIdType(null);
+        dto.setIdNumber(null);
+        dto.setIdVerifiedAt(null);
+        dto.setIdExpiresAt(null);
+        dto.setMissingProfileItems(null);
+        dto.setProfileComplete(null);
     }
 
     /** Matches name (first, last or "first last"), username, email and phone. The text is searched literally. */
@@ -281,6 +332,7 @@ public class ProfileService {
         dto.setAddress1(null);
         dto.setAddress2(null);
         dto.setPassword(null);
+        hideIdentityDetails(dto);
         return dto;
     }
 
@@ -291,6 +343,7 @@ public class ProfileService {
         dto.setAddress1(null);
         dto.setAddress2(null);
         dto.setPassword(null);
+        hideIdentityDetails(dto);
         return dto;
     }
 
@@ -348,6 +401,14 @@ public class ProfileService {
         dto.setVerified(user.isVerified());
         dto.setArchived(user.isArchived());
         dto.setPassword(null);
+        dto.setIdType(user.getIdType());
+        dto.setIdNumber(maskNumber(user.getIdNumber()));
+        dto.setIdVerified(user.isIdVerified());
+        dto.setIdVerifiedAt(user.getIdVerifiedAt());
+        dto.setIdExpiresAt(user.getIdExpiresAt());
+        List<String> missing = missingItems(user);
+        dto.setMissingProfileItems(missing);
+        dto.setProfileComplete(missing.isEmpty());
 
         return dto;
     }

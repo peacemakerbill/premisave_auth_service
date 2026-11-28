@@ -64,6 +64,10 @@ public class UserManagementService {
                 mapper.map(User::getUsername, UserDto::setUsername);
                 mapper.map(User::getEmail, UserDto::setEmail);
                 mapper.skip(UserDto::setPassword);
+                // The number never travels in admin lists, and these two are worked out by ProfileService.
+                mapper.skip(UserDto::setIdNumber);
+                mapper.skip(UserDto::setProfileComplete);
+                mapper.skip(UserDto::setMissingProfileItems);
             });
             
         modelMapper.createTypeMap(UserDto.class, User.class)
@@ -71,6 +75,13 @@ public class UserManagementService {
                 mapper.map(UserDto::getUsername, User::setUsername);
                 mapper.map(UserDto::getEmail, User::setEmail);
                 mapper.skip(User::setPassword);
+                // Identity data is set only by the document check, never by a request body.
+                mapper.skip(User::setIdType);
+                mapper.skip(User::setIdNumber);
+                mapper.skip(User::setIdNumberKey);
+                mapper.skip(User::setIdVerified);
+                mapper.skip(User::setIdVerifiedAt);
+                mapper.skip(User::setIdExpiresAt);
             });
     }
     

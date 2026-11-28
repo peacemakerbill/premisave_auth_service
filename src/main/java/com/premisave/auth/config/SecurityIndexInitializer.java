@@ -1,9 +1,11 @@
 package com.premisave.auth.config;
 
+import com.premisave.auth.entity.IdVerificationAttempt;
 import com.premisave.auth.entity.KnownDevice;
 import com.premisave.auth.entity.SecurityActionToken;
 import com.premisave.auth.entity.SecurityEvent;
 import com.premisave.auth.entity.SignInRecord;
+import com.premisave.auth.entity.User;
 import com.premisave.auth.entity.UserSession;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -12,6 +14,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
+import org.springframework.data.mongodb.core.index.PartialIndexFilter;
+import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,6 +42,15 @@ public class SecurityIndexInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         try {
             // One record per (user, device token): prevents duplicate device registrations.
+            // One account per identity document. Partial, so the many accounts without a document do not clash.
+            mongo.indexOps(User.class).createIndex(
+                    new Index().on("idNumberKey", Sort.Direction.ASC).unique().named("id_number_key_unique")
+                            .partial(PartialIndexFilter.of(Criteria.where("idNumberKey").exists(true))));
+            mongo.indexOps(IdVerificationAttempt.class).createIndex(
+                    new Index().on("userId", Sort.Direction.ASC).on("at", Sort.Direction.DESC).named("user_time"));
+            mongo.indexOps(IdVerificationAttempt.class).createIndex(
+                    new Index().on("at", Sort.Direction.ASC).expire(java.time.Duration.ofDays(365)).named("expire_after_a_year"));
+
             mongo.indexOps(KnownDevice.class).createIndex(
                     new Index().on("userId", Sort.Direction.ASC).on("tokenHash", Sort.Direction.ASC)
                             .unique().named("user_token_unique"));

@@ -1,0 +1,256 @@
+package com.premisave.auth.idverify;
+
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
+
+import javax.imageio.ImageIO;
+import java.awt.RenderingHints;
+import java.awt.Graphics2D;
+import java.awt.image.BufferedImage;
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Runs the Tesseract program on a prepared copy of the picture. The command and languages come from settings only;
+ * nothing a person sends reaches the command line. The picture is written to a temporary file that is deleted at once.
+ *
+ * Two layouts are tried, because cards print short labelled fields (sparse text) while passports and licences also have
+ * dense blocks. If the picture was taken sideways it is turned and tried again.
+ */
+@Slf4j
+@Component
+class TesseractOcr implements OcrEngine {
+
+    private static final int TARGET_WIDTH = 2000;
+    private static final long AVAILABILITY_CACHE_MS = 60_000L;
+
+    /** Words that make a reading good enough to stop trying other ways up. */
+    private static final int ENOUGH_WORDS = 10;
+
+    /** Tesseract's own confidence (0 to 100) from which a word counts as read. */
+    private static final double CONFIDENT_WORD = 70.0;
+
+    private final IdVerificationProperties props;
+    private volatile long checkedAt;
+    private volatile boolean lastAvailable;
+
+    TesseractOcr(IdVerificationProperties props) {
+        this.props = props;
+    }
+
+    @Override
+    public boolean available() {
+        long now = System.currentTimeMillis();
+        if (now - checkedAt < AVAILABILITY_CACHE_MS) {
+            return lastAvailable;
+        }
+        boolean ok;
+        try {
+            Process p = new ProcessBuilder(props.getOcrCommand(), "--version").redirectErrorStream(true).start();
+            p.getInputStream().readAllBytes();
+            ok = p.waitFor(5, TimeUnit.SECONDS) && p.exitValue() == 0;
+            if (!ok) {
+                p.destroyForcibly();
+            }
+        } catch (IOException | InterruptedException e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+            ok = false;
+        }
+        if (!ok) {
+            log.warn("The text reader '{}' is not available. ID document checks cannot run until it is installed.", props.getOcrCommand());
+        }
+        checkedAt = now;
+        lastAvailable = ok;
+        return ok;
+    }
+
+    @Override
+    public List<String> read(BufferedImage image) throws IOException {
+        BufferedImage best = prepare(image);
+        Reading bestReading = run(best, "6");
+        if (bestReading.confident() < ENOUGH_WORDS) {
+            // Taken sideways or upside down? Try the other three ways up and keep the one the reader is surest of.
+            BufferedImage upright = best;
+            for (int quarterTurns : new int[] {1, 3, 2}) {
+                BufferedImage turned = rotate(upright, quarterTurns);
+                Reading reading = run(turned, "6");
+                if (reading.confident() > bestReading.confident()) {
+                    best = turned;
+                    bestReading = reading;
+                }
+                if (bestReading.confident() >= ENOUGH_WORDS) {
+                    break;
+                }
+            }
+        }
+        // The second layout finds the short labelled fields that the first one merges into blocks.
+        Set<String> all = new LinkedHashSet<>(bestReading.lines());
+        all.addAll(run(best, "11").lines());
+        return new ArrayList<>(all);
+    }
+
+    /** What one run of the reader produced: the lines, and how many words it was sure of. Garbage from a wrong way up scores low. */
+    record Reading(List<String> lines, int confident) {
+    }
+
+    private Reading run(BufferedImage image, String psm) throws IOException {
+        Path file = Files.createTempFile("idcheck-", ".png");
+        try {
+            ImageIO.write(image, "png", file.toFile());
+            Process p = new ProcessBuilder(props.getOcrCommand(), file.toString(), "stdout", "-l", props.getOcrLanguages(), "--psm", psm, "tsv")
+                    .redirectErrorStream(false)
+                    .start();
+            // Drain the error stream so a chatty program cannot block on a full pipe.
+            Thread drain = new Thread(() -> {
+                try {
+                    p.getErrorStream().readAllBytes();
+                } catch (IOException ignored) {
+                    // The process is going away.
+                }
+            });
+            drain.setDaemon(true);
+            drain.start();
+            List<String> rows = new ArrayList<>();
+            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream(), StandardCharsets.UTF_8))) {
+                String line;
+                while ((line = r.readLine()) != null) {
+                    rows.add(line);
+                }
+            }
+            try {
+                if (!p.waitFor(props.getOcrTimeoutSeconds(), TimeUnit.SECONDS)) {
+                    p.destroyForcibly();
+                    throw new IOException("The text reader took too long.");
+                }
+            } catch (InterruptedException e) {
+                p.destroyForcibly();
+                Thread.currentThread().interrupt();
+                throw new IOException("The text reader was interrupted.");
+            }
+            if (p.exitValue() != 0) {
+                throw new IOException("The text reader failed.");
+            }
+            return parseTsv(rows);
+        } finally {
+            Files.deleteIfExists(file);
+        }
+    }
+
+    /**
+     * Rebuilds lines from Tesseract's tab separated output (level, page, block, paragraph, line, word, left, top, width,
+     * height, confidence, text) and counts the words it is sure of.
+     */
+    static Reading parseTsv(List<String> rows) {
+        Map<String, StringBuilder> lines = new LinkedHashMap<>();
+        int confident = 0;
+        for (String row : rows) {
+            String[] c = row.split("\t", 12);
+            if (c.length < 12 || !"5".equals(c[0])) {
+                continue;
+            }
+            String text = c[11].trim();
+            if (text.isEmpty()) {
+                continue;
+            }
+            double conf;
+            try {
+                conf = Double.parseDouble(c[10]);
+            } catch (NumberFormatException e) {
+                continue;
+            }
+            if (conf >= CONFIDENT_WORD && text.length() >= 3) {
+                confident++;
+            }
+            lines.computeIfAbsent(c[2] + "." + c[3] + "." + c[4], k -> new StringBuilder()).append(text).append(' ');
+        }
+        List<String> out = new ArrayList<>();
+        for (StringBuilder sb : lines.values()) {
+            String line = sb.toString().trim();
+            if (!line.isEmpty()) {
+                out.add(line);
+            }
+        }
+        return new Reading(out, confident);
+    }
+
+    /** Grey, about 2000 pixels wide, with the brightness range stretched: what Tesseract reads best. */
+    private static BufferedImage prepare(BufferedImage source) {
+        int w = source.getWidth();
+        int h = source.getHeight();
+        double scale = (double) TARGET_WIDTH / Math.max(w, h);
+        // Never shrink by much and never blow a small picture up more than three times.
+        scale = Math.min(scale, 3.0);
+        int tw = Math.max(1, (int) Math.round(w * scale));
+        int th = Math.max(1, (int) Math.round(h * scale));
+        BufferedImage grey = new BufferedImage(tw, th, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = grey.createGraphics();
+        try {
+            g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BICUBIC);
+            g.drawImage(source, 0, 0, tw, th, null);
+        } finally {
+            g.dispose();
+        }
+        int[] hist = new int[256];
+        int total = tw * th;
+        for (int y = 0; y < th; y++) {
+            for (int x = 0; x < tw; x++) {
+                hist[grey.getRaster().getSample(x, y, 0)]++;
+            }
+        }
+        int lo = percentile(hist, total, 0.01);
+        int hi = percentile(hist, total, 0.99);
+        if (hi - lo < 30) {
+            return grey;
+        }
+        for (int y = 0; y < th; y++) {
+            for (int x = 0; x < tw; x++) {
+                int v = grey.getRaster().getSample(x, y, 0);
+                int s = (int) Math.max(0, Math.min(255, (v - lo) * 255.0 / (hi - lo)));
+                grey.getRaster().setSample(x, y, 0, s);
+            }
+        }
+        return grey;
+    }
+
+    private static int percentile(int[] hist, int total, double p) {
+        long target = (long) (total * p);
+        long run = 0;
+        for (int i = 0; i < hist.length; i++) {
+            run += hist[i];
+            if (run >= target) {
+                return i;
+            }
+        }
+        return 255;
+    }
+
+    private static BufferedImage rotate(BufferedImage src, int quarterTurns) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        boolean swap = quarterTurns % 2 == 1;
+        BufferedImage out = new BufferedImage(swap ? h : w, swap ? w : h, BufferedImage.TYPE_BYTE_GRAY);
+        Graphics2D g = out.createGraphics();
+        try {
+            g.translate(out.getWidth() / 2.0, out.getHeight() / 2.0);
+            g.rotate(Math.PI / 2 * quarterTurns);
+            g.translate(-w / 2.0, -h / 2.0);
+            g.drawImage(src, 0, 0, null);
+        } finally {
+            g.dispose();
+        }
+        return out;
+    }
+}

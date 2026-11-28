@@ -5,10 +5,15 @@ import com.premisave.auth.dto.ProfileUpdateRequest;
 import com.premisave.auth.dto.ProfileUploadResponse;
 import com.premisave.auth.dto.UserDirectoryDto;
 import com.premisave.auth.dto.UserDto;
+import com.premisave.auth.enums.IdType;
 import com.premisave.auth.exception.ApiException;
+import com.premisave.auth.idverify.IdVerificationResult;
+import com.premisave.auth.idverify.IdVerificationService;
 import com.premisave.auth.service.ProfileService;
 import jakarta.validation.Valid;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -21,9 +26,11 @@ import java.util.Map;
 public class ProfileController {
 
     private final ProfileService profileService;
+    private final IdVerificationService idVerification;
 
-    public ProfileController(ProfileService profileService) {
+    public ProfileController(ProfileService profileService, IdVerificationService idVerification) {
         this.profileService = profileService;
+        this.idVerification = idVerification;
     }
 
     @GetMapping("/me")
@@ -88,6 +95,28 @@ public class ProfileController {
     public ResponseEntity<ProfileUploadResponse> uploadProfilePicture(@RequestParam MultipartFile file) {
         ProfileUploadResponse response = profileService.uploadProfilePic(file);
         return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Checks a photo of a national ID, driving licence, passport or residence permit and, when it passes, saves the
+     * document number on the profile. The answer comes back at once: VERIFIED, REJECTED with the checks that failed, or
+     * NEEDS_NUMBER when the number has to be typed. The picture is not kept.
+     */
+    @PostMapping(value = "/id-verification", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<IdVerificationResult> verifyId(Authentication authentication,
+                                                         @RequestParam IdType idType,
+                                                         @RequestParam MultipartFile front,
+                                                         @RequestParam(required = false) MultipartFile back,
+                                                         @RequestParam(required = false) String idNumber) {
+        return ResponseEntity.ok(idVerification.verify(authentication.getName(), idType, front, back, idNumber));
+    }
+
+    /** Whether the document is verified, which kind, the number with all but its last four characters hidden, and the tries left today. */
+    @GetMapping("/id-verification")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<IdVerificationResult> idVerificationStatus(Authentication authentication) {
+        return ResponseEntity.ok(idVerification.status(authentication.getName()));
     }
 
     @PostMapping("/change-password")

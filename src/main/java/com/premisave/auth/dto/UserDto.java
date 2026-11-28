@@ -1,9 +1,14 @@
 package com.premisave.auth.dto;
 
 import com.fasterxml.jackson.annotation.JsonPropertyOrder;
+import com.premisave.auth.enums.IdType;
 import com.premisave.auth.enums.Language;
 import com.premisave.auth.enums.Role;
 import lombok.Data;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @JsonPropertyOrder({
@@ -11,6 +16,7 @@ import lombok.Data;
     "firstName", "middleName", "lastName", "fullName", "displayName",
     "phoneNumber", "country", "address1", "address2",
     "language", "profilePictureUrl",
+    "idType", "idNumber", "idVerified", "idVerifiedAt", "idExpiresAt", "profileComplete", "missingProfileItems",
     "role",
     "active", "verified", "archived",
     "password"
@@ -39,6 +45,19 @@ public class UserDto {
     // Preferences
     private Language language;
     private String profilePictureUrl;
+
+    // Identity document. The number is the full number for the person themselves and hidden for everyone else.
+    private IdType idType;
+    private String idNumber;
+    private Boolean idVerified;
+    private LocalDateTime idVerifiedAt;
+    private LocalDate idExpiresAt;
+
+    /** A profile is complete when it has a name, a phone number and a verified identity document. */
+    private Boolean profileComplete;
+
+    /** What is still missing, in words a person can act on. Empty when the profile is complete. */
+    private List<String> missingProfileItems;
 
     // Authorization
     private Role role;
