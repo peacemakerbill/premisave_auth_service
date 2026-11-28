@@ -32,6 +32,7 @@ Every setting of the auth-service, with its default and what it does. All of the
 - [Network and location](#network-and-location)
 - [Retention](#retention)
 - [Home Owner applications](#home-owner-applications)
+- [Technicians](#technicians)
 - [Document storage](#document-storage)
 - [Places](#places)
 - [Things that are not settings](#things-that-are-not-settings)
@@ -230,6 +231,15 @@ Rules and flow: [HOME_OWNER_APPLICATIONS.md](HOME_OWNER_APPLICATIONS.md).
 | `HOME_OWNER_MAX_DOCUMENTS` | `25` | Documents per application. |
 | `HOME_OWNER_REVIEW_SLA_DAYS` | `3` | The number of working days shown to applicants as the usual review time. It is a message, not a timer, and nothing is escalated when it passes. |
 | `HOME_OWNER_MAX_REAPPLICATIONS` | `3` | How often a rejected application may be reopened. `0` turns reapplying off. |
+
+## Technicians
+
+Rules and flow: [TECHNICIANS.md](TECHNICIANS.md).
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `TECHNICIAN_MAX_FILE_SIZE_MB` | `8` | The largest document. **The server's own upload limit is 10 MB**, so a value above 10 has no effect. |
+| `TECHNICIAN_MAX_DOCUMENTS` | `20` | Documents per application. |
 
 ## Document storage
 

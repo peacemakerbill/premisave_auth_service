@@ -23,14 +23,23 @@ public class ApplicationNumberGenerator {
     }
 
     public String next() {
+        return next("home_owner_application_", "HOA");
+    }
+
+    /** References like TCA-2026-000123 for technician applications. */
+    public String nextTechnician() {
+        return next("technician_application_", "TCA");
+    }
+
+    private String next(String counterPrefix, String label) {
         int year = Year.now().getValue();
-        Query query = Query.query(Criteria.where("_id").is("home_owner_application_" + year));
+        Query query = Query.query(Criteria.where("_id").is(counterPrefix + year));
         Update update = new Update().inc("seq", 1);
         FindAndModifyOptions options = FindAndModifyOptions.options().returnNew(true).upsert(true);
 
         Document counter = mongoTemplate.findAndModify(query, update, options, Document.class, COLLECTION);
         Number seq = counter == null ? null : counter.get("seq", Number.class);
         long value = seq == null ? 1L : seq.longValue();
-        return String.format("HOA-%d-%06d", year, value);
+        return String.format("%s-%d-%06d", label, year, value);
     }
 }

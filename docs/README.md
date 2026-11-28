@@ -24,6 +24,7 @@ The guides for the Premisave auth-service. Start with the one that matches what 
 | Find a setting | [CONFIGURATION.md](CONFIGURATION.md) |
 | Create administrators or tune the alerts | [ADMIN_AND_ACCOUNT_SECURITY.md](ADMIN_AND_ACCOUNT_SECURITY.md) |
 | Understand the Home Owner application | [HOME_OWNER_APPLICATIONS.md](HOME_OWNER_APPLICATIONS.md) |
+| Understand technicians | [TECHNICIANS.md](TECHNICIANS.md) |
 | Keep application documents on a NAS | [STORAGE.md](STORAGE.md) |
 | Check tokens or call the service from another service | [INTEGRATION.md](INTEGRATION.md) |
 | Put it on a server | [DEPLOYMENT.md](DEPLOYMENT.md) |
@@ -44,6 +45,7 @@ The guides for the Premisave auth-service. Start with the one that matches what 
 | <img src="assets/icons/configuration.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[CONFIGURATION.md](CONFIGURATION.md) | Every setting with its default. |
 | <img src="assets/icons/security.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[ADMIN_AND_ACCOUNT_SECURITY.md](ADMIN_AND_ACCOUNT_SECURITY.md) | Administrators, alerts, risk scoring, retention. |
 | <img src="assets/icons/home-owner.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[HOME_OWNER_APPLICATIONS.md](HOME_OWNER_APPLICATIONS.md) | The application workflow, documents, review, emails. |
+| <img src="assets/icons/home-owner.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[TECHNICIANS.md](TECHNICIANS.md) | Technician applications, approval, profiles, search and ratings. |
 | <img src="assets/icons/storage.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[STORAGE.md](STORAGE.md) | Local disk or a mounted network share for documents. |
 | <img src="assets/icons/integration.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[INTEGRATION.md](INTEGRATION.md) | The token contract and the internal API. |
 | <img src="assets/icons/deployment.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[DEPLOYMENT.md](DEPLOYMENT.md) | Going live, proxies, containers, the known limits. |

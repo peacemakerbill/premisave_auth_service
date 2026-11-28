@@ -105,7 +105,7 @@ Every event in `security_events` is written by `SecurityAuditService` and is nev
 * **The request:** HTTP method and path. Long ids in the path are shown as `{id}` and the query string is never kept.
 * **Details:** small key and value pairs such as `from` and `to` on a status change, or `changed` on a user update. Keys that look like secrets are dropped and values are capped at 200 characters.
 
-Events recorded for staff actions: `USER_CREATED`, `USER_UPDATED` (with the list of fields that changed, never their values), `USER_DELETED`, `USER_ARCHIVED`, `USER_UNARCHIVED`, `USER_ACTIVATED`, `USER_DEACTIVATED`, `USER_VERIFIED_BY_ADMIN`, `USER_UNVERIFIED_BY_ADMIN`, `APPLICATION_STATUS_CHANGED`, `HOME_OWNER_PROMOTED` and `STORAGE_SETTINGS_CHANGED`. Events recorded for people: `SIGN_UP`, `EMAIL_VERIFIED`, `PASSWORD_RESET_REQUESTED` and `PROFILE_UPDATED`, next to the sign in, session, device and password events that were already there.
+Events recorded for staff actions: `USER_CREATED`, `USER_UPDATED` (with the list of fields that changed, never their values), `USER_DELETED`, `USER_ARCHIVED`, `USER_UNARCHIVED`, `USER_ACTIVATED`, `USER_DEACTIVATED`, `USER_VERIFIED_BY_ADMIN`, `USER_UNVERIFIED_BY_ADMIN`, `APPLICATION_STATUS_CHANGED`, `HOME_OWNER_PROMOTED`, `TECHNICIAN_APPROVED`, `TECHNICIAN_REJECTED` and `STORAGE_SETTINGS_CHANGED`. Events recorded for people: `SIGN_UP`, `EMAIL_VERIFIED`, `PASSWORD_RESET_REQUESTED` and `PROFILE_UPDATED`, next to the sign in, session, device and password events that were already there.
 
 People see only their own security events at `GET /security/events`. Staff actions on their account (the events above that start with `USER_`, application and storage events) are left out of that list, so an administrator's address is not shown to the person it was done to.
 
@@ -114,6 +114,8 @@ People see only their own security events at `GET /security/events`. Staff actio
 **Staff changes.** `GET /admin/security/events?group=staff` lists every staff action above, plus role changes and role assignments: the same events the summary counts as `adminChanges`, so the list behind that figure matches it. It is ignored when `type` is set.
 
 New indexes for the filters (`severity_time`, `actor_time`, `ip_time`) are created at startup.
+
+**Technicians.** Approving a technician application sets the account's role to `TECHNICIAN`, creates the technician profile and removes the cached copy of the account, so the new role shows after the next sign in. Only `ADMIN`, `OPERATIONS` and `FINANCE` can approve or reject, and both outcomes are written to the audit trail with the application number. See [TECHNICIANS.md](TECHNICIANS.md).
 
 ## 5. Data kept
 

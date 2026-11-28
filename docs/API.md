@@ -13,7 +13,7 @@
 
 # API reference
 
-Every endpoint of the auth-service, grouped by what it is for. There are 118 of them in 17 controllers. The Postman collection in [`postman/`](../postman) has a ready request for each, and [`test-client/auth-console.html`](../test-client/README.md) lets you try the common ones in a browser.
+Every endpoint of the auth-service, grouped by what it is for. There are about 160 of them in 21 controllers. The Postman collection in [`postman/`](../postman) has a ready request for each, and [`test-client/auth-console.html`](../test-client/README.md) lets you try the common ones in a browser.
 
 ## Contents
 
@@ -26,6 +26,8 @@ Every endpoint of the auth-service, grouped by what it is for. There are 118 of 
 - [Location and places](#location-and-places)
 - [Sessions, devices and history](#sessions-devices-and-history)
 - [Home Owner applications](#home-owner-applications)
+- [Technician applications](#technician-applications)
+- [Technicians](#technicians)
 - [Staff review](#staff-review)
 - [Administration](#administration)
 - [Service to service](#service-to-service)
@@ -236,6 +238,38 @@ For the person applying. Every call works only on the caller's own application. 
 | `POST /home-owner/applications/{id}/withdraw` | Withdraw. Body optional: `reason`. |
 | `DELETE /home-owner/applications/{id}` | Delete a draft that was never submitted. |
 
+## Technician applications
+
+For a client applying to work as a technician. Every call works only on the caller's own application. The rules, statuses and review are in [TECHNICIANS.md](TECHNICIANS.md).
+
+| Method and path | Does |
+| --- | --- |
+| `GET /technician-applications/meta` | The lists the form needs: work types, skill levels, document types with the maximum files for each, limits and skill suggestions. |
+| `GET /technician-applications/mine` | `canApply`, `reason` when it is false, and the current application (or none) with `issues`, the list of what is still missing. |
+| `PATCH /technician-applications/mine` | Save any part of the form. Starts a draft when there is none. Fields left out are kept. |
+| `POST /technician-applications/mine/documents` | Multipart: `type`, `file`, optional `description`. |
+| `DELETE /technician-applications/mine/documents/{id}` | Remove a file. |
+| `GET /technician-applications/mine/documents/{id}/download` | The file, streamed. |
+| `POST /technician-applications/mine/submit` | Send for review. Fails with the list of what is missing. |
+| `POST /technician-applications/mine/withdraw` | Withdraw. |
+
+## Technicians
+
+For everyone signed in, and for technicians on themselves. These list only accounts with the `TECHNICIAN` role.
+
+| Method and path | Does |
+| --- | --- |
+| `GET /technicians` | Search. Query: `category`, `q` (name, headline, business, city, kinds of work and skills), `lat`, `lng`, `maxKm`, `availableOnly`, `inServiceAreaOnly`, `minRating`, `sort` (`nearest`, `rating`, `experience`, `jobs`, `newest`), `page`, `size`. Each result carries `distanceKm` when a position is given, and never exact coordinates. |
+| `GET /technicians/{userId}` | One technician. Query `lat` and `lng` add the distance. |
+| `GET /technicians/{userId}/reviews` | Their latest reviews. Query `limit` (default 20). |
+| `GET /technicians/me` | The caller's own profile, with the base location and when a live position was last shared. |
+| `PATCH /technicians/me` | Change kinds of work, headline, description, business, experience, base place, travel distance and rates. |
+| `POST /technicians/me/skills` | Body: `name`, `level`, `years`. Adding a name that is already listed updates it. Up to 25. |
+| `DELETE /technicians/me/skills?name=` | Remove a skill. |
+| `PUT /technicians/me/availability` | Body: `status` (`AVAILABLE`, `BUSY`, `OFFLINE`), optional `note`. |
+| `PUT /technicians/me/location` | Body: `latitude`, `longitude`. Counts for three hours. |
+| `DELETE /technicians/me/location` | Stop sharing. |
+
 ## Staff review
 
 For `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`.
@@ -252,6 +286,16 @@ For `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`.
 | `POST /staff/applications/{id}/documents/{documentId}/review` | Body: `status` (`VERIFIED` or `REJECTED`), `reason`, `requestReupload`. A reason is required when rejecting. |
 | `POST /staff/applications/{id}/notes` | Body: `text`. A note only staff can read. |
 | `GET /staff/applications/{id}/documents/{documentId}/download` | The file, streamed. |
+
+Technician applications have their own routes:
+
+| Method and path | Does |
+| --- | --- |
+| `GET /staff/technician-applications` | Search and list. Query: `q`, `status` (repeatable), `sort` (`newest`, `oldest`, `updated`), `page` (default 0), `size` (default 20). |
+| `GET /staff/technician-applications/stats` | Counts: total, awaiting review, in review, action needed, approved, rejected. |
+| `GET /staff/technician-applications/{id}` | One application with the applicant, documents, history and internal notes. |
+| `POST /staff/technician-applications/{id}/decision` | Body: `decision` (`START_REVIEW`, `REQUEST_INFO`, `REJECT`, `APPROVE`, `NOTE`), `message`, `internalNote`. Approving and rejecting need `ADMIN`, `OPERATIONS` or `FINANCE`. |
+| `GET /staff/technician-applications/{id}/documents/{documentId}/download` | The file, streamed. |
 
 ## Administration
 
@@ -282,7 +326,7 @@ All of this is `ADMIN` only.
 | `PUT /admin/users/verify/{id}`, `/unverify/{id}` | Mark an email verified or not. |
 | `PUT /admin/users/update-password/{id}` | Body: `newPassword` (at least 8 characters). |
 | `PUT /admin/users/reset-password/{id}` | The old password stops working and the owner gets a reset link by email. No password is ever shared. Sessions end. |
-| `PUT /admin/users/change-role/{id}` | Body: `role` (`CLIENT`, `HOME_OWNER`, `ADMIN`, `OPERATIONS`, `FINANCE` or `SUPPORT`). The last administrator cannot be demoted. Audited. |
+| `PUT /admin/users/change-role/{id}` | Body: `role` (`CLIENT`, `HOME_OWNER`, `TECHNICIAN`, `ADMIN`, `OPERATIONS`, `FINANCE` or `SUPPORT`). Technicians normally come from an approved application, which also creates their profile. The last administrator cannot be demoted. Audited. |
 
 ## Service to service
 
@@ -294,6 +338,12 @@ These need `X-API-Key` and no user token. They are for other Premisave services,
 | `GET /internal/users/{userId}` | The identity of one account for another service: `id`, `email`, `fullName`, `firstName`, `lastName`, `phoneNumber`, `address1`, `country`, `profilePictureUrl`, `role`, `active`, `verified`, `idType`, `idNumber`, `idVerified`, `idVerifiedAt`, `createdAt`, `lastLoginAt`. `404` if there is no such account. The property service uses it to register a tenant from the profile. |
 | `GET /internal/users/{email}/details` | `id`, `email`, `role`, `active`, `verified`, `firstName`, `middleName`, `lastName`. `404` if there is no such account. |
 | `GET /internal/sessions/{sid}?userId=` | `{ "active": true }` or false. The `sid` and `userId` are claims of the access token. |
+| `GET /internal/technicians` | The same search as `/technicians`, for other services. |
+| `GET /internal/technicians/{userId}` | One technician. Query `lat` and `lng` add the distance. |
+| `POST /internal/technicians/by-ids` | Body: a list of user ids. The technicians found. |
+| `GET /internal/technicians/{userId}/reviews` | Their latest reviews. |
+| `POST /internal/technicians/{userId}/ratings` | Body: `jobId`, `raterId`, `raterName`, `stars`, `comment`. One rating per job. Answers `201` with the review, and the profile's average and count are recomputed. |
+| `POST /internal/technicians/{userId}/job-completed` | No body. Raises the jobs completed count by one. The caller sends it once per job. |
 | `POST /internal/notifications/email` | Body `userId`, `subject`, `message` (required), `title`, `details` (label and value pairs), `buttonLabel`, `buttonPath` (a path on the web app), `icon` (one or two characters for the round badge, default `G`, the messenger sends `@` for tags). `202 { "queued": true }` as soon as it is queued, `400` when a required field is missing. The address never leaves this service. Only a verified, active account is emailed. |
 
 ## Public

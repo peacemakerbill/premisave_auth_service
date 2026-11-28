@@ -40,8 +40,9 @@ It is a Spring Boot service with MongoDB for data and Redis for the token blackl
 | **Accounts** | Email and password with activation by email, password reset, and sign in with Google, Facebook or GitHub. |
 | **Sessions you can see** | Every sign in is a server side session with two tokens. People can list their sessions and devices and end any of them. |
 | **Alerts, not guesses** | A new device or an odd pattern sends an email with a "this was not me" link. Nothing is blocked automatically. |
-| **Six roles** | Client, home owner, operations, finance, support and admin. Roles are only ever set on the server. |
+| **Seven roles** | Client, home owner, technician, operations, finance, support and admin. Roles are only ever set on the server. |
 | **Home Owner applications** | A client applies with documents, staff review it, and an admin promotes the account. Files stay on a disk you control. |
+| **Technicians** | A client applies with skills and proof of work, staff review it, and administrators, operations or finance approve. Approved technicians get a public profile, an availability status and ratings, and can be found by place, work type and skill. |
 | **Profiles and social** | Profiles with pictures, likes, follows, reviews, profile views, location history and address search. |
 | **A small internal API** | `/internal/**` lets other services check a user or a session with a shared key. |
 | **One service to read** | 203 Java files, about 13 thousand lines, 118 endpoints. See [code at a glance](#code-at-a-glance). |
@@ -56,6 +57,7 @@ It is a Spring Boot service with MongoDB for data and Redis for the token blackl
 - [Sign in and sessions](#sign-in-and-sessions)
 - [Who can reach what](#who-can-reach-what)
 - [Home Owner applications](#home-owner-applications)
+- [Technicians](#technicians)
 - [Account security](#account-security)
 - [API at a glance](#api-at-a-glance)
 - [Where it sits](#where-it-sits)
@@ -371,7 +373,7 @@ By default an access token lasts about 30 days, which is long. Set `SECURITY_ACC
 
 <img src="docs/assets/access.svg" alt="A matrix of route groups against callers: no token, signed in, staff, admin and service key." width="100%"/>
 
-The matrix is read from `SecurityConfig` and `ApiKeyFilter` by [`tool/readme_assets.py`](tool/readme_assets.py). The roles are `CLIENT`, `HOME_OWNER`, `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`. Staff routes accept `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`, and admin routes accept `ADMIN` only. Individual endpoints can add their own checks on top, such as asking for the password again before a device is trusted.
+The matrix is read from `SecurityConfig` and `ApiKeyFilter` by [`tool/readme_assets.py`](tool/readme_assets.py). The roles are `CLIENT`, `HOME_OWNER`, `TECHNICIAN`, `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`. Staff routes accept `ADMIN`, `OPERATIONS`, `FINANCE` and `SUPPORT`, and admin routes accept `ADMIN` only. Individual endpoints can add their own checks on top, such as asking for the password again before a device is trusted.
 
 <img src="docs/assets/divider.svg" alt="" width="100%"/>
 
@@ -380,6 +382,12 @@ The matrix is read from `SecurityConfig` and `ApiKeyFilter` by [`tool/readme_ass
 <img src="docs/assets/applications.svg" alt="An application moves from draft to submitted, in review and verified, and an admin then promotes the user. Reviewers can ask for changes or reject, applicants can fix and resubmit, reapply or withdraw." width="100%"/>
 
 A client who owns or manages property applies to become a home owner. They fill in a form and upload documents, staff review it, and an admin makes the final decision by promoting the account. Every step is emailed, every change is written to the application's timeline, and the files are kept on a disk you control, never in the database or in a third party service. The rules, the documents each owner type needs and the storage setup are in **[docs/HOME_OWNER_APPLICATIONS.md](docs/HOME_OWNER_APPLICATIONS.md)** and **[docs/STORAGE.md](docs/STORAGE.md)**.
+
+<img src="docs/assets/divider.svg" alt="" width="100%"/>
+
+## Technicians
+
+A client who does repairs for a living applies to become a technician: the kinds of work, a description of their skills, skills with a level, where they work, rates and proof such as certificates and photos of past work. A verified ID is needed first. Staff review it, and an administrator, operations or finance gives the approval, which turns the account into a `TECHNICIAN` account and creates the public profile. Customers find technicians by place, work type and skill, only accounts with the technician role are listed, and a customer rates the work after it is paid. Jobs, prices and payment live in the property management service. The rules, statuses and settings are in **[docs/TECHNICIANS.md](docs/TECHNICIANS.md)**.
 
 <img src="docs/assets/divider.svg" alt="" width="100%"/>
 
@@ -443,7 +451,9 @@ The code is in [`premisave_flutter_frontend`](https://github.com/peacemakerbill/
 | People | Follow, like and review | `/social/follow`, `/social/like`, `/social/review`, `/social/my-followers`, `/social/my-following`, `/social/my-likes`, `/social/my-reviews` |
 | Security centre | Sessions, devices, sign in history, events, "this was not me" | `/security/sessions`, `/security/sessions/revoke-others`, `/security/devices`, `/security/events`, `/security/sign-ins`, `/auth/security-actions/inspect`, `/auth/security-actions/confirm` |
 | Home owner application | The guided form, status, withdraw and reapply | `/home-owner/applications`, `/home-owner/applications/mine`, `/home-owner/applications/eligibility`, `/home-owner/applications/meta` |
-| Staff review | The queue and the decisions | `/staff/applications`, `/staff/applications/stats`, `/staff/applications/reviewers` |
+| Staff review | The queue and the decisions | `/staff/applications`, `/staff/applications/stats`, `/staff/applications/reviewers`, `/staff/technician-applications` |
+| Technician application | Apply, add documents, follow the review | `/technician-applications/meta`, `/technician-applications/mine`, `/technician-applications/mine/documents`, `/technician-applications/mine/submit` |
+| Technicians | Their own profile, skills, status and location, and what customers read | `/technicians`, `/technicians/me`, `/technicians/me/skills`, `/technicians/me/availability`, `/technicians/me/location` |
 | Administration | Users, roles, platform security summary and audit trail | `/admin/users`, `/admin/users/active`, `/admin/users/archived`, `/admin/users/create`, `/admin/users/search`, `/admin/security/events`, `/admin/security/summary` |
 | Places | Address search and "what is here" | `/places/suggest`, `/places/details`, `/places/reverse`, `/places/status` |
 | Contact | The help screen form | `/contact` |
@@ -521,7 +531,7 @@ A service that only checks the signature cannot know that a session was revoked 
 
 ## Configuration
 
-`application.yml` reads 109 environment variables, and only six of them are required. Everything else has a default, so a missing value never stops the service from starting. [`.env.example`](.env.example) lists them with a short comment each, and **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** explains them by group: core, mail and pictures, sessions, alerts, throttling, administrators, social sign in, storage, applications and places.
+`application.yml` reads 121 environment variables, and only six of them are required. Everything else has a default, so a missing value never stops the service from starting. [`.env.example`](.env.example) lists them with a short comment each, and **[docs/CONFIGURATION.md](docs/CONFIGURATION.md)** explains them by group: core, mail and pictures, sessions, alerts, throttling, administrators, social sign in, storage, applications and places.
 
 Values are read at startup, so restart the service after changing `.env`. Real environment variables work too. Never commit `.env`.
 
@@ -587,6 +597,7 @@ docker compose down                # stop it again, the data stays
 | <img src="docs/assets/icons/configuration.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/CONFIGURATION.md](docs/CONFIGURATION.md) | Every setting, by group, with its default. |
 | <img src="docs/assets/icons/security.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/ADMIN_AND_ACCOUNT_SECURITY.md](docs/ADMIN_AND_ACCOUNT_SECURITY.md) | Administrators, alerts, scoring, retention and the limits of it all. |
 | <img src="docs/assets/icons/home-owner.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/HOME_OWNER_APPLICATIONS.md](docs/HOME_OWNER_APPLICATIONS.md) | The application workflow, documents, review and emails. |
+| <img src="docs/assets/icons/home-owner.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/TECHNICIANS.md](docs/TECHNICIANS.md) | Technician applications, approval, profiles, search and ratings. |
 | <img src="docs/assets/icons/storage.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/STORAGE.md](docs/STORAGE.md) | Keeping documents on a local disk or on a network share mounted by the operating system. |
 | <img src="docs/assets/icons/integration.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/INTEGRATION.md](docs/INTEGRATION.md) | The token contract and the internal API, for other services. |
 | <img src="docs/assets/icons/deployment.svg" alt="" width="24" height="24" align="absmiddle"/>&nbsp;[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) | A checklist for going live. Running it in Docker on every environment is in [Run it with Docker and deploy it](#run-it-with-docker-and-deploy-it) and [deploy/README.md](deploy/README.md). |

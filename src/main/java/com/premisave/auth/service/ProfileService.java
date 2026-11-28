@@ -140,7 +140,7 @@ public class ProfileService {
     }
 
     /** What a person still has to do before the profile counts as complete. */
-    static List<String> missingItems(User user) {
+    public static List<String> missingItems(User user) {
         List<String> missing = new java.util.ArrayList<>();
         if (user.getFirstName() == null || user.getFirstName().isBlank()) missing.add("First name");
         if (user.getLastName() == null || user.getLastName().isBlank()) missing.add("Last name");

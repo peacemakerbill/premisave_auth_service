@@ -268,6 +268,11 @@ home-owner-application:
   max-reapplications: ${HOME_OWNER_MAX_REAPPLICATIONS:3}
   frontend-path: ${HOME_OWNER_FRONTEND_PATH:/home-owner/application}
 
+# ── Technician applications ──
+technician:
+  max-file-size-mb: ${TECHNICIAN_MAX_FILE_SIZE_MB:8}
+  max-documents: ${TECHNICIAN_MAX_DOCUMENTS:20}
+
 # ── Identity document check (national ID, driving licence, passport, residence permit) ──
 # A photo is checked on the spot: size, sharpness, light, traces of editing, then the text is read with Tesseract and
 # matched against the profile. Install Tesseract on the server (apt install tesseract-ocr), plus a language pack for

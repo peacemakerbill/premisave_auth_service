@@ -5,6 +5,9 @@ import com.premisave.auth.entity.KnownDevice;
 import com.premisave.auth.entity.SecurityActionToken;
 import com.premisave.auth.entity.SecurityEvent;
 import com.premisave.auth.entity.SignInRecord;
+import com.premisave.auth.entity.TechnicianApplication;
+import com.premisave.auth.entity.TechnicianProfile;
+import com.premisave.auth.entity.TechnicianRating;
 import com.premisave.auth.entity.User;
 import com.premisave.auth.entity.UserSession;
 import lombok.extern.slf4j.Slf4j;
@@ -50,6 +53,16 @@ public class SecurityIndexInitializer implements ApplicationRunner {
                     new Index().on("userId", Sort.Direction.ASC).on("at", Sort.Direction.DESC).named("user_time"));
             mongo.indexOps(IdVerificationAttempt.class).createIndex(
                     new Index().on("at", Sort.Direction.ASC).expire(java.time.Duration.ofDays(365)).named("expire_after_a_year"));
+
+            // Technicians: one profile per account, one rating per job, applications found by applicant and by status.
+            mongo.indexOps(TechnicianProfile.class).createIndex(
+                    new Index().on("userId", Sort.Direction.ASC).unique().named("technician_user_unique"));
+            mongo.indexOps(TechnicianRating.class).createIndex(
+                    new Index().on("jobId", Sort.Direction.ASC).unique().named("rating_job_unique"));
+            mongo.indexOps(TechnicianRating.class).createIndex(
+                    new Index().on("technicianId", Sort.Direction.ASC).on("createdAt", Sort.Direction.DESC).named("rating_technician_time"));
+            mongo.indexOps(TechnicianApplication.class).createIndex(
+                    new Index().on("status", Sort.Direction.ASC).on("submittedAt", Sort.Direction.ASC).named("technician_application_queue"));
 
             mongo.indexOps(KnownDevice.class).createIndex(
                     new Index().on("userId", Sort.Direction.ASC).on("tokenHash", Sort.Direction.ASC)
