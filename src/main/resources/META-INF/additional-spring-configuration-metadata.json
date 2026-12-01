@@ -658,6 +658,120 @@
       "type": "java.lang.Integer",
       "description": "Most batches the username job handles in one run, so a single run stays short. Values below 1 are raised to 1.",
       "defaultValue": 25
+    },
+    {
+      "name": "technician.max-file-size-mb",
+      "type": "java.lang.Integer",
+      "description": "Biggest file a technician can attach to an application, in megabytes. (env TECHNICIAN_MAX_FILE_SIZE_MB)",
+      "defaultValue": 8
+    },
+    {
+      "name": "technician.max-documents",
+      "type": "java.lang.Integer",
+      "description": "Most files one technician application can hold. (env TECHNICIAN_MAX_DOCUMENTS)",
+      "defaultValue": 20
+    },
+    {
+      "name": "id-verification.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Turns the whole identity document check off. People then cannot complete their profile, so leave it on. (env ID_VERIFICATION_ENABLED)",
+      "defaultValue": true
+    },
+    {
+      "name": "id-verification.ocr-command",
+      "type": "java.lang.String",
+      "description": "The Tesseract program that reads the text. Install it on the server (apt install tesseract-ocr). (env ID_VERIFICATION_OCR_COMMAND)",
+      "defaultValue": "tesseract"
+    },
+    {
+      "name": "id-verification.ocr-languages",
+      "type": "java.lang.String",
+      "description": "Tesseract language codes joined with a plus, for example eng+fra+swa. Each needs its traineddata file installed. (env ID_VERIFICATION_OCR_LANGUAGES)",
+      "defaultValue": "eng"
+    },
+    {
+      "name": "id-verification.ocr-timeout-seconds",
+      "type": "java.lang.Integer",
+      "description": "Seconds one Tesseract run may take before it is stopped. (env ID_VERIFICATION_OCR_TIMEOUT_SECONDS)",
+      "defaultValue": 25
+    },
+    {
+      "name": "id-verification.max-parallel-checks",
+      "type": "java.lang.Integer",
+      "description": "How many documents are read at the same moment. Reading is heavy, so extra requests wait briefly and then get a busy answer. (env ID_VERIFICATION_MAX_PARALLEL)",
+      "defaultValue": 2
+    },
+    {
+      "name": "id-verification.max-file-size-mb",
+      "type": "java.lang.Integer",
+      "description": "Biggest accepted picture, in megabytes. (env ID_VERIFICATION_MAX_FILE_MB)",
+      "defaultValue": 8
+    },
+    {
+      "name": "id-verification.max-pixels",
+      "type": "java.lang.Long",
+      "description": "Refuses pictures with more pixels than this, so a small file cannot unpack into gigabytes.",
+      "defaultValue": 60000000
+    },
+    {
+      "name": "id-verification.min-short-side",
+      "type": "java.lang.Integer",
+      "description": "The shorter side of the picture must be at least this many pixels, or the print is too small to read. Used only when the document cannot be found in the picture. (env ID_VERIFICATION_MIN_SHORT_SIDE)",
+      "defaultValue": 700
+    },
+    {
+      "name": "id-verification.auto-crop",
+      "type": "java.lang.Boolean",
+      "description": "Cut the document out of the photo, stand it upright and straighten it before checking and reading. Turn off only to compare. (env ID_VERIFICATION_AUTO_CROP)",
+      "defaultValue": true
+    },
+    {
+      "name": "id-verification.min-card-long-side",
+      "type": "java.lang.Integer",
+      "description": "With the document cut out, its longer side must be at least this many pixels. A card at 600 pixels across reads reliably. (env ID_VERIFICATION_MIN_CARD_LONG_SIDE)",
+      "defaultValue": 600
+    },
+    {
+      "name": "id-verification.min-sharpness",
+      "type": "java.lang.Double",
+      "description": "Variance of the Laplacian on a picture scaled to 1000 pixels wide. Blurred pictures fall far below this. (env ID_VERIFICATION_MIN_SHARPNESS)",
+      "defaultValue": 60.0
+    },
+    {
+      "name": "id-verification.min-brightness",
+      "type": "java.lang.Double",
+      "description": "Lowest average brightness (0 to 255) a document photo may have.",
+      "defaultValue": 45.0
+    },
+    {
+      "name": "id-verification.max-brightness",
+      "type": "java.lang.Double",
+      "description": "Highest average brightness (0 to 255) a document photo may have.",
+      "defaultValue": 235.0
+    },
+    {
+      "name": "id-verification.min-contrast",
+      "type": "java.lang.Double",
+      "description": "Lowest spread of brightness a document photo may have. A washed out or flat picture falls below it.",
+      "defaultValue": 28.0
+    },
+    {
+      "name": "id-verification.max-accounts-per-document",
+      "type": "java.lang.Integer",
+      "description": "How many accounts may be verified with the same document. An administrator can change it in the app settings. (env ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT)",
+      "defaultValue": 3
+    },
+    {
+      "name": "id-verification.max-attempts-per-day",
+      "type": "java.lang.Integer",
+      "description": "Failed or unfinished tries one account may make in 24 hours. (env ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY)",
+      "defaultValue": 8
+    },
+    {
+      "name": "id-verification.min-readable-words",
+      "type": "java.lang.Integer",
+      "description": "Fewest readable words a document photo must give.",
+      "defaultValue": 8
     }
   ],
   "hints": [
