@@ -1,3 +1,5 @@
+> Older setup note. The folders it describes are now part of `premisave-backend.postman_collection.json` and `Premisave_Auth_Service.postman_collection.json`, so there is nothing to add by hand. See [README.md](README.md). The notes below on headers, test scripts and error shapes still apply.
+
 # Postman setup: Home Owner applications
 
 Add these three folders inside the existing **auth-service** folder, next to `user-authentication`, `profile`, `social`, `location`, `home` and `admin-user-management`.
