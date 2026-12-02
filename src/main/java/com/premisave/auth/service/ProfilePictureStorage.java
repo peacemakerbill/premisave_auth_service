@@ -96,7 +96,7 @@ public class ProfilePictureStorage {
                     "public_id", publicId,
                     "resource_type", "image",
                     "overwrite", true,
-                    "timeout", 60));
+                    "timeout", 60_000));
             log.info("Profile picture uploaded for user {}", userId);
         } catch (Exception e) {
             log.error("Profile picture upload failed for user {}: {}", userId, e.getMessage());
@@ -139,7 +139,7 @@ public class ProfilePictureStorage {
                     "public_id", publicId,
                     "resource_type", "image",
                     "overwrite", true,
-                    "timeout", 30));
+                    "timeout", 30_000));
 
             Object storedId = result.get("public_id");
             log.info("Imported provider profile picture to Cloudinary for user {}", userId);

@@ -24,6 +24,12 @@ public class CoverPhotoService {
     static final String FOLDER = "premisave/profile-covers";
     static final String DELIVERY_TRANSFORMATION = "w_1500,h_500,c_fill,g_auto,q_auto,f_auto";
     static final long MAX_BYTES = 8L * 1024 * 1024;
+
+    /**
+     * How long Cloudinary may take, in milliseconds. The SDK reads the "timeout" option as milliseconds, so a plain 60 was
+     * 60 milliseconds and every upload died with "Read timed out" during the first secure connection.
+     */
+    static final int UPLOAD_TIMEOUT_MS = 60_000;
     private static final Set<String> ALLOWED_CONTENT_TYPES = Set.of("image/jpeg", "image/png", "image/gif", "image/webp");
 
     private final UserRepository userRepository;
@@ -73,7 +79,7 @@ public class CoverPhotoService {
                     "public_id", publicId,
                     "resource_type", "image",
                     "overwrite", true,
-                    "timeout", 60));
+                    "timeout", UPLOAD_TIMEOUT_MS));
         } catch (Exception e) {
             log.error("Cover photo upload failed for user {}: {}", user.getId(), e.getMessage());
             throw ApiException.unavailable("The cover picture could not be saved right now. Try again in a moment.");

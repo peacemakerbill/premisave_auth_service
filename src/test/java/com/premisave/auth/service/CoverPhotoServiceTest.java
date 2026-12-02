@@ -65,6 +65,12 @@ class CoverPhotoServiceTest {
     }
 
     @Test
+    void theUploadTimeoutIsInMilliseconds() {
+        // The Cloudinary SDK reads the option as milliseconds. A small number such as 60 gives uploads 60 ms and they all fail.
+        assertTrue(CoverPhotoService.UPLOAD_TIMEOUT_MS >= 10_000);
+    }
+
+    @Test
     void anUnknownAccountIsNotFound() {
         MockMultipartFile ok = new MockMultipartFile("file", "cover.png", "image/png", new byte[] {1, 2, 3});
         assertThrows(ApiException.class, () -> service.upload("nobody@b.c", ok));
