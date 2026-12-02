@@ -396,6 +396,7 @@ public class ProfileService {
         dto.setCountry(user.getCountry());
         dto.setLanguage(user.getLanguage());
         dto.setProfilePictureUrl(user.getProfilePictureUrl());
+        dto.setCoverPhotoUrl(user.getCoverPhotoUrl());
         dto.setRole(user.getRole());
         dto.setActive(user.isActive());
         dto.setVerified(user.isVerified());

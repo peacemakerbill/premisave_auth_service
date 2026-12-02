@@ -15,7 +15,7 @@ import java.util.List;
     "id", "username", "email",
     "firstName", "middleName", "lastName", "fullName", "displayName",
     "phoneNumber", "country", "address1", "address2",
-    "language", "profilePictureUrl",
+    "language", "profilePictureUrl", "coverPhotoUrl",
     "idType", "idNumber", "idVerified", "idVerifiedAt", "idExpiresAt", "profileComplete", "missingProfileItems",
     "role",
     "active", "verified", "archived",
@@ -45,6 +45,9 @@ public class UserDto {
     // Preferences
     private Language language;
     private String profilePictureUrl;
+
+    /** The wide picture at the top of the profile, or null. */
+    private String coverPhotoUrl;
 
     // Identity document. The number is the full number for the person themselves and hidden for everyone else.
     private IdType idType;

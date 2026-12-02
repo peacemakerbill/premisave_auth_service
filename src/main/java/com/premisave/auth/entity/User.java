@@ -45,6 +45,9 @@ public class User implements UserDetails {
     private String country;
     private Language language = Language.ENGLISH;
     private String profilePictureUrl;
+
+    /** The wide picture at the top of the profile. Optional. */
+    private String coverPhotoUrl;
     private String password;
     private Role role;
 

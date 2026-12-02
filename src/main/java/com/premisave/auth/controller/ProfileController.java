@@ -1,5 +1,6 @@
 package com.premisave.auth.controller;
 
+import com.premisave.auth.dto.CoverUploadResponse;
 import com.premisave.auth.dto.PasswordChangeRequest;
 import com.premisave.auth.dto.ProfileUpdateRequest;
 import com.premisave.auth.dto.ProfileUploadResponse;
@@ -9,6 +10,7 @@ import com.premisave.auth.enums.IdType;
 import com.premisave.auth.exception.ApiException;
 import com.premisave.auth.idverify.IdVerificationResult;
 import com.premisave.auth.idverify.IdVerificationService;
+import com.premisave.auth.service.CoverPhotoService;
 import com.premisave.auth.service.ProfileService;
 import jakarta.validation.Valid;
 import org.springframework.http.MediaType;
@@ -27,10 +29,12 @@ public class ProfileController {
 
     private final ProfileService profileService;
     private final IdVerificationService idVerification;
+    private final CoverPhotoService coverPhotos;
 
-    public ProfileController(ProfileService profileService, IdVerificationService idVerification) {
+    public ProfileController(ProfileService profileService, IdVerificationService idVerification, CoverPhotoService coverPhotos) {
         this.profileService = profileService;
         this.idVerification = idVerification;
+        this.coverPhotos = coverPhotos;
     }
 
     @GetMapping("/me")
@@ -95,6 +99,20 @@ public class ProfileController {
     public ResponseEntity<ProfileUploadResponse> uploadProfilePicture(@RequestParam MultipartFile file) {
         ProfileUploadResponse response = profileService.uploadProfilePic(file);
         return ResponseEntity.ok(response);
+    }
+
+    /** Saves the wide picture at the top of the profile. JPEG, PNG, GIF or WEBP, up to 8 MB. */
+    @PostMapping(value = "/upload-cover-photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<CoverUploadResponse> uploadCoverPhoto(Authentication authentication, @RequestParam MultipartFile file) {
+        return ResponseEntity.ok(coverPhotos.upload(authentication.getName(), file));
+    }
+
+    /** Takes the cover photo off the profile. */
+    @DeleteMapping("/cover-photo")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<CoverUploadResponse> removeCoverPhoto(Authentication authentication) {
+        return ResponseEntity.ok(coverPhotos.remove(authentication.getName()));
     }
 
     /**
