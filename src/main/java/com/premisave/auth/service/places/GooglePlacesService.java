@@ -275,14 +275,21 @@ public class GooglePlacesService {
         return t.length() > 300 ? t.substring(0, 300) + "..." : t;
     }
 
-    @SuppressWarnings("unchecked")
+    /** The value as a map with text keys, or an empty map when it is not an object. The result is a copy. */
     private static Map<String, Object> map(Object o) {
-        return o instanceof Map<?, ?> m ? (Map<String, Object>) m : Map.of();
+        if (!(o instanceof Map<?, ?> m)) {
+            return Map.of();
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        for (Map.Entry<?, ?> e : m.entrySet()) {
+            out.put(String.valueOf(e.getKey()), e.getValue());
+        }
+        return out;
     }
 
-    @SuppressWarnings("unchecked")
+    /** The value as a list, or an empty list when it is not one. The result is a copy. */
     private static List<Object> list(Object o) {
-        return o instanceof List<?> l ? (List<Object>) l : List.of();
+        return o instanceof List<?> l ? new ArrayList<Object>(l) : List.of();
     }
 
     private static List<String> strings(Object o) {

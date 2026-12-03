@@ -20,10 +20,11 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
-@SuppressWarnings("serial")
 @Data
 @Document(collection = "users")
 public class User implements UserDetails {
+
+    private static final long serialVersionUID = 1L;
 
     @Id
     private String id;

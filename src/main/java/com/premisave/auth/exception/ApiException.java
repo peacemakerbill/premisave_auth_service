@@ -6,8 +6,9 @@ import org.springframework.http.HttpStatus;
  * A failure with a specific HTTP status, so callers get 404, 403, 409 and so on
  * instead of the blanket 400 that plain RuntimeExceptions produce.
  */
-@SuppressWarnings("serial")
 public class ApiException extends RuntimeException {
+
+    private static final long serialVersionUID = 1L;
 
     private final HttpStatus status;
     private final transient Object details;

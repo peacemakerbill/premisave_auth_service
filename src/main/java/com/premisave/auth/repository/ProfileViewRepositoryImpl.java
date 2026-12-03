@@ -2,6 +2,7 @@ package com.premisave.auth.repository;
 
 import com.premisave.auth.entity.ProfileView;
 import lombok.RequiredArgsConstructor;
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.aggregation.Aggregation;
@@ -10,16 +11,13 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Repository;
 
-import java.util.Map;
-
 @Repository
 @RequiredArgsConstructor
 public class ProfileViewRepositoryImpl implements ProfileViewRepositoryCustom {
 
     private final MongoTemplate mongoTemplate;
 
-    @SuppressWarnings("rawtypes")
-	@Override
+    @Override
     public int countUniqueViewers(String targetId) {
         Aggregation aggregation = Aggregation.newAggregation(
                 Aggregation.match(Criteria.where("target").is(new ObjectId(targetId))),
@@ -27,8 +25,8 @@ public class ProfileViewRepositoryImpl implements ProfileViewRepositoryCustom {
                 Aggregation.count().as("uniqueCount")
         );
 
-        AggregationResults<Map> results = mongoTemplate.aggregate(
-                aggregation, ProfileView.class, Map.class);
+        AggregationResults<Document> results = mongoTemplate.aggregate(
+                aggregation, ProfileView.class, Document.class);
 
         return results.getMappedResults().size();
     }
